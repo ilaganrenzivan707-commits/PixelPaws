@@ -151,7 +151,6 @@ These records are stored locally on the user's computer.
 ## 📚 Academic Information
 
 **Course:** OOP 101 – Object-Oriented Programming  
-**Section:** CS-2101  
 **Department:** Computer Science  
 **Academic Year:** 2026–2027  
 **Semester:** First Semester
