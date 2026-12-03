@@ -113,13 +113,13 @@ Mouse controls are also available for interacting with game buttons.
 4. Compile the source files:
 
 ```bash
-javac *.java
+javac PixelPaws.java
 ```
 
 5. Run the application:
 
 ```bash
-java PixelPaws
+java PixelPaws.java
 ```
 
 Make sure the `music` folder is in the correct location so the background music can load.
