@@ -15,63 +15,97 @@ import java.io.File;
 
 /**
  * PIXELPAWS - A Endless Runner Game (offline, no external assets).
- *
- * Compile:  javac PixelPaws.java
- * Run:      java PixelPaws
- *
+ * Compile: javac PixelPaws.java
+ * Run: java PixelPaws
  * Controls
- *   SPACE ............ jump (or click the mouse during the game)
- *   UP / W ........... climb up to the upper road (hop if already up)
- *   DOWN / S ......... drop down from the upper road / duck on the lower road
- *                      (in the air it makes you fall faster)
- *   P ................ pause
- *   T ................ change theme (or click the CHANGE THEME button)
- *   SETTINGS ......... choose DEFAULT, EASY (1x), MEDIUM (2x), or HARD (3x then 5x)
- *   PERFORMANCE ..... review recent runs: score, theme, character, and difficulty
- *
- * Boosters (rare pick-ups on the roads)
- *   JUMP BOOST ....... much higher jumps for 10 seconds
- *   WINGS ............ fly for 10 seconds (hold SPACE/UP/click to rise, DOWN to dive)
- *   GOD MODE ......... invincible for 15 seconds
- *   DOUBLE POINTS .... double score for 8 seconds
- *   DRAGON BREATH .... automatically destroys obstacles with fire for 10 seconds (rare)
- *   PORTAL ........... enter a 12-second bonus stage full of boosters around 3,000 points
- *   ESC .............. back to menu
- *   LEFT / RIGHT ..... choose Animal on the select screen
+ * SPACE ............ jump (or click the mouse during the game)
+ * UP / W ........... climb up to the upper road (hop if already up)
+ * DOWN / S ......... drop down from the upper road / duck on the lower road
+ * (in the air it makes you fall faster)
+ * P ................ pause
+ * T ................ change theme (or click the CHANGE THEME button)
+ * SETTINGS ......... choose DEFAULT, EASY (1x), MEDIUM (2x), or HARD (3x then
+ * 5x)
+ * PERFORMANCE ..... review recent runs: score, theme, character, and difficulty
+ * "Boosters" (rare pick-ups on the roads)
+ * JUMP BOOST ....... much higher jumps for 10 seconds
+ * WINGS ............ fly for 10 seconds (hold SPACE/UP/click to rise, DOWN to
+ * dive)
+ * GOD MODE ......... invincible for 15 seconds
+ * DOUBLE POINTS .... double score for 8 seconds
+ * DRAGON BREATH .... automatically destroys obstacles with fire for 10 seconds
+ * (rare)
+ * PORTAL ........... enter a 12-second bonus stage full of boosters around
+ * 3,000 points
+ * ESC .............. back to menu
+ * LEFT / RIGHT ..... choose Animal on the select screen
  */
 public class PixelPaws extends JPanel
         implements ActionListener, KeyListener, MouseListener, MouseMotionListener {
+    // Loads the banner whether the program is run from the project folder
+    // or from the PawsBestVer source folder.
+    Image bannerImage = loadBannerImage();
+
+    Image loadBannerImage() {
+        String[] paths = {
+                "Banner/PixelPaws Retro Arcade Banner.png",
+                "../Banner/PixelPaws Retro Arcade Banner.png",
+                "PawsBestVer/Banner/PixelPaws Retro Arcade Banner.png"
+        };
+
+        for (String path : paths) {
+            File imageFile = new File(path);
+            if (imageFile.isFile()) {
+                Image image = new ImageIcon(imageFile.getPath()).getImage();
+                if (image.getWidth(null) > 0) {
+                    System.out.println("Banner loaded: " + imageFile.getPath());
+                    return image;
+                }
+            }
+        }
+
+        System.out.println("BANNER NOT FOUND! Check the Banner folder location.");
+        return null;
+    }
 
     // ------------------------------------------------------------ constants
     static final int W = 900, H = 520, GROUND = 400;
-    static final int UPPER = GROUND - 150;           // height of the upper road
-    static final int PX = 110, PW = 58, PH = 66;      // player x, width, height
+    static final int UPPER = GROUND - 150; // height of the upper road
+    static final int PX = 110, PW = 58, PH = 66; // player x, width, height
     static final int GREEN = 0, RED = 1, GLASS = 2, YELLOW = 3, BLUE = 4, GRAY = 5; // button styles
     static final int NUM_THEMES = 23;
 
-    // Booster kinds. Dragon Breath is deliberately NOT part of the guaranteed drop pool.
+    // Booster kinds. Dragon Breath is deliberately NOT part of the guaranteed drop
+    // pool.
     static final int JUMP = 0, WINGS = 1, GOD = 2, DOUBLE = 3, DRAGON = 4;
-    static final String[] PU_NAMES = {"JUMP BOOST", "WINGS", "GOD MODE", "DOUBLE POINTS", "DRAGON BREATH"};
-    static final String[] PU_SHORT = {"JUMP", "WINGS", "GOD", "2X", "FIRE"};
-    static final double[] PU_SECONDS = {10, 10, 15, 8, 10};
+    static final String[] PU_NAMES = { "JUMP BOOST", "WINGS", "GOD MODE", "DOUBLE POINTS", "DRAGON BREATH" };
+    static final String[] PU_SHORT = { "JUMP", "WINGS", "GOD", "2X", "FIRE" };
+    static final double[] PU_SECONDS = { 10, 10, 15, 8, 10 };
     static final Color[] PU_COLORS = {
-        new Color(0x5CFF7A), new Color(0x6CCBFF), new Color(0xFFD23C),
-        new Color(0xCE75FF), new Color(0xFF5722)
+            new Color(0x5CFF7A), new Color(0x6CCBFF), new Color(0xFFD23C),
+            new Color(0xCE75FF), new Color(0xFF5722)
     };
-    static final double JUMP_MUL = 1.35;              // jump boost: how much stronger the jump is
-    static final double CEILING = 78;                 // highest point (feet) the player can reach
+    static final double JUMP_MUL = 1.35; // jump boost: how much stronger the jump is
+    static final double CEILING = 78; // highest point (feet) the player can reach
 
-    enum State { MENU, SELECT, THEME, SETTINGS, TRACKER, PLAY, OVER }
+    enum State {
+        MENU, SELECT, THEME, SETTINGS, TRACKER, PLAY, OVER
+    }
 
     enum Difficulty {
         DEFAULT("DEFAULT"), EASY("EASY"), MEDIUM("MEDIUM"), HARD("HARD");
+
         final String label;
-        Difficulty(String label) { this.label = label; }
+
+        Difficulty(String label) {
+            this.label = label;
+        }
     }
 
     static class GameRecord {
         final int score;
         final String theme, character, difficulty;
+
         GameRecord(int score, String theme, String character, String difficulty) {
             this.score = score;
             this.theme = theme;
@@ -118,28 +152,29 @@ public class PixelPaws extends JPanel
     }
 
     static final String[] NAMES = {
-        "SONIC", "KURAMA", "ANUBIS", "COTTON", "REX", "BRUNO", "PIP",
-        "FINN", "OLLY", "SHIVA", "HELIOS", "BENNY", "KAI", "NOVA",
-        "STEW", "MILO", "LUNA", "ATLAS", "MONTY"
+            "SONIC", "KURAMA", "ANUBIS", "COTTON", "REX", "BRUNO", "PIP",
+            "FINN", "OLLY", "SHIVA", "HELIOS", "BENNY", "KAI", "NOVA",
+            "STEW", "MILO", "LUNA", "ATLAS", "MONTY"
     };
     static final Color[] BODY = {
-        new Color(0x168DE2), new Color(0xE98235), new Color(0x858B91), new Color(0xF4EDE2),
-        new Color(0x77746F), new Color(0x875333), new Color(0xA98B70), new Color(0xC86A32),
-        new Color(0xEEE7D9), new Color(0xE5E6E8), new Color(0x9B6544), new Color(0x98613A),
-        new Color(0x9A8065), new Color(0xD39B45), new Color(0x292B2A), new Color(0xB9A18A),
-        new Color(0xB98D58), new Color(0xB6A58A), new Color(0x8D603B)
+            new Color(0x168DE2), new Color(0xE98235), new Color(0x858B91), new Color(0xF4EDE2),
+            new Color(0x77746F), new Color(0x875333), new Color(0xA98B70), new Color(0xC86A32),
+            new Color(0xEEE7D9), new Color(0xE5E6E8), new Color(0x9B6544), new Color(0x98613A),
+            new Color(0x9A8065), new Color(0xD39B45), new Color(0x292B2A), new Color(0xB9A18A),
+            new Color(0xB98D58), new Color(0xB6A58A), new Color(0x8D603B)
     };
     static final Color[] FEET = {
-        new Color(0xE83B32), new Color(0x66391F), new Color(0x4B4F56), new Color(0xD9CFC2),
-        new Color(0x45413E), new Color(0x54321F), new Color(0x8D735B), new Color(0x8D3E20),
-        new Color(0xD7CCB8), new Color(0x777D84), new Color(0x4D3A2D), new Color(0x674126),
-        new Color(0x5B4B3A), new Color(0x9D6B2D), new Color(0x171918), new Color(0x8C7763),
-        new Color(0x8A6745), new Color(0x746653), new Color(0x5E3C27)
+            new Color(0xE83B32), new Color(0x66391F), new Color(0x4B4F56), new Color(0xD9CFC2),
+            new Color(0x45413E), new Color(0x54321F), new Color(0x8D735B), new Color(0x8D3E20),
+            new Color(0xD7CCB8), new Color(0x777D84), new Color(0x4D3A2D), new Color(0x674126),
+            new Color(0x5B4B3A), new Color(0x9D6B2D), new Color(0x171918), new Color(0x8C7763),
+            new Color(0x8A6745), new Color(0x746653), new Color(0x5E3C27)
     };
 
     // ------------------------------------------------------------ obstacle
     static class Obstacle {
-        final int type, lane;         // type: 0 small rock, 1 big rock pile, 2 spaceship; lane: 0 lower road, 1 upper road
+        final int type, lane; // type: 0 small rock, 1 big rock pile, 2 spaceship; lane: 0 lower road, 1 upper
+                              // road
         double x, y, w, h, bob;
 
         Obstacle(int type, double x, int lane) {
@@ -148,9 +183,21 @@ public class PixelPaws extends JPanel
             this.type = type;
             this.x = x;
             switch (type) {
-                case 0:  w = 44; h = 34; y = base - h + 4; break;
-                case 1:  w = 78; h = 80; y = base - h + 4; break;
-                default: w = 86; h = 34; y = base - 70;      break;   // ship: duck under it or jump over it
+                case 0:
+                    w = 44;
+                    h = 34;
+                    y = base - h + 4;
+                    break;
+                case 1:
+                    w = 78;
+                    h = 80;
+                    y = base - h + 4;
+                    break;
+                default:
+                    w = 86;
+                    h = 34;
+                    y = base - 70;
+                    break; // ship: duck under it or jump over it
             }
         }
 
@@ -162,8 +209,8 @@ public class PixelPaws extends JPanel
 
     // ------------------------------------------------------------ booster pick-up
     static class Pickup {
-        final int kind, lane;          // kind: any booster; lane: 0 lower road, 1 upper road
-        double x, y, bob;              // x, y = centre of the orb
+        final int kind, lane; // kind: any booster; lane: 0 lower road, 1 upper road
+        double x, y, bob; // x, y = centre of the orb
         boolean taken;
 
         Pickup(int kind, double x, int lane) {
@@ -197,7 +244,7 @@ public class PixelPaws extends JPanel
     boolean runRecorded = false;
     int trackerOffset = 0;
 
-    int selected = 0, themeChoice = 0, frame = 0, score = 0, best = 0, banner = 0;   // themeChoice 0-22
+    int selected = 0, themeChoice = 0, frame = 0, score = 0, best = 0, banner = 0; // themeChoice 0-22
     double py = GROUND, vy = 0, speed = 6.5, distance = 0, scroll = 0, nextSpawn = 500, nextSpawnUp = 900;
     boolean onGround = true, ducking = false, downHeld = false, jumpQueued = false, paused = false;
     boolean upper = false, dropping = false, upQueued = false, dropQueued = false;
@@ -205,17 +252,17 @@ public class PixelPaws extends JPanel
 
     // boosters
     final List<Pickup> pickups = new ArrayList<>();
-    final double[] effectMs = new double[5];          // booster time left, in milliseconds
-    int nextPickupScore = 400;                        // common booster drop every 400 score points
-    int nextDragonScore = 900;                        // next random Dragon Breath roll
-    int nextPortalScore = 3000;                       // first portal appears around 3,000 points
-    double portalX = -1;                              // negative means no portal is on screen
-    boolean bonusStage = false;                       // temporary booster dimension entered through a portal
+    final double[] effectMs = new double[5]; // booster time left, in milliseconds
+    int nextPickupScore = 400; // common booster drop every 400 score points
+    int nextDragonScore = 900; // next random Dragon Breath roll
+    int nextPortalScore = 3000; // first portal appears around 3,000 points
+    double portalX = -1; // negative means no portal is on screen
+    boolean bonusStage = false; // temporary booster dimension entered through a portal
     double bonusStageMs = 0;
     int bonusPickupTick = 0;
     int fireAnim = 0;
-    boolean themeMenu = false, skipUpper = false;      // theme picker open / boosted jump passes through the upper road
-    boolean holdSpace = false, holdUp = false, holdMouse = false;   // "rise" controls while flying
+    boolean themeMenu = false, skipUpper = false; // theme picker open / boosted jump passes through the upper road
+    boolean holdSpace = false, holdUp = false, holdMouse = false; // "rise" controls while flying
     String popup = "";
     Color popupColor = Color.WHITE;
     int popupFrames = 0;
@@ -225,34 +272,34 @@ public class PixelPaws extends JPanel
     final Path settingsFile = Paths.get(System.getProperty("user.home"), ".pixelpaws_settings");
 
     // ------------------------------------------------------------ buttons
-    final Rectangle menuStart    = new Rectangle(W / 2 - 170, 164, 340, 48);
-    final Rectangle menuStage    = new Rectangle(W / 2 - 170, 220, 340, 48);
-    final Rectangle menuTracker  = new Rectangle(W / 2 - 170, 276, 340, 48);
+    final Rectangle menuStart = new Rectangle(W / 2 - 170, 164, 340, 48);
+    final Rectangle menuStage = new Rectangle(W / 2 - 170, 220, 340, 48);
+    final Rectangle menuTracker = new Rectangle(W / 2 - 170, 276, 340, 48);
     final Rectangle menuSettings = new Rectangle(W / 2 - 170, 332, 340, 48);
-    final Rectangle menuExit     = new Rectangle(W / 2 - 170, 388, 340, 48);
+    final Rectangle menuExit = new Rectangle(W / 2 - 170, 388, 340, 48);
 
     final Rectangle settingsDefault = new Rectangle(28, 190, 198, 92);
-    final Rectangle settingsEasy    = new Rectangle(246, 190, 198, 92);
-    final Rectangle settingsMedium  = new Rectangle(464, 190, 198, 92);
-    final Rectangle settingsHard    = new Rectangle(682, 190, 190, 92);
-    final Rectangle settingsBack   = new Rectangle(W / 2 - 100, 458, 200, 44);
-    final Rectangle trackerPrev    = new Rectangle(235, 452, 120, 38);
-    final Rectangle trackerBack    = new Rectangle(W / 2 - 80, 452, 160, 38);
-    final Rectangle trackerNext    = new Rectangle(545, 452, 120, 38);
-    final Rectangle selBox    = new Rectangle(W / 2 - 190, 310, 380, 58);
-    final Rectangle selStart  = new Rectangle(W / 2 - 140, 385, 280, 58);
-    final Rectangle selBack   = new Rectangle(W / 2 - 80, 458, 160, 40);
-    final Rectangle selLeft   = new Rectangle(115, 175, 70, 70);
-    final Rectangle selRight  = new Rectangle(W - 185, 175, 70, 70);
+    final Rectangle settingsEasy = new Rectangle(246, 190, 198, 92);
+    final Rectangle settingsMedium = new Rectangle(464, 190, 198, 92);
+    final Rectangle settingsHard = new Rectangle(682, 190, 190, 92);
+    final Rectangle settingsBack = new Rectangle(W / 2 - 100, 458, 200, 44);
+    final Rectangle trackerPrev = new Rectangle(235, 452, 120, 38);
+    final Rectangle trackerBack = new Rectangle(W / 2 - 80, 452, 160, 38);
+    final Rectangle trackerNext = new Rectangle(545, 452, 120, 38);
+    final Rectangle selBox = new Rectangle(W / 2 - 190, 310, 380, 58);
+    final Rectangle selStart = new Rectangle(W / 2 - 140, 385, 280, 58);
+    final Rectangle selBack = new Rectangle(W / 2 - 80, 458, 160, 40);
+    final Rectangle selLeft = new Rectangle(115, 175, 70, 70);
+    final Rectangle selRight = new Rectangle(W - 185, 175, 70, 70);
     int selectionDragStartX = -1;
     final Rectangle overTitle = new Rectangle(W / 2 - 120, 120, 240, 50);
     final Rectangle overScore = new Rectangle(W / 2 - 160, 190, 320, 66);
     final Rectangle overAgain = new Rectangle(W / 2 - 120, 330, 240, 52);
-    final Rectangle overMenu  = new Rectangle(W / 2 - 120, 395, 240, 52);
-    final Rectangle themeBox   = new Rectangle(W / 2 - 190, 365, 380, 40);
+    final Rectangle overMenu = new Rectangle(W / 2 - 120, 395, 240, 52);
+    final Rectangle themeBox = new Rectangle(W / 2 - 190, 365, 380, 40);
     final Rectangle themeStart = new Rectangle(W / 2 - 140, 415, 280, 52);
-    final Rectangle themeBack  = new Rectangle(W / 2 - 80, 472, 160, 36);
-    final Rectangle changeBtn  = new Rectangle(W / 2 - 95, 18, 190, 40);      // in-game CHANGE THEME button
+    final Rectangle themeBack = new Rectangle(W / 2 - 80, 472, 160, 36);
+    final Rectangle changeBtn = new Rectangle(W / 2 - 95, 18, 190, 40); // in-game CHANGE THEME button
     final Rectangle menuResume = new Rectangle(W / 2 - 110, 385, 220, 48);
 
     // ------------------------------------------------------------ setup
@@ -270,7 +317,7 @@ public class PixelPaws extends JPanel
         loadSettings();
         playBackgroundMusic();
         setMusicVolume(musicVolume);
-        new javax.swing.Timer(16, this).start();   // ~60 FPS
+        new javax.swing.Timer(16, this).start(); // ~60 FPS
     }
 
     public static void main(String[] args) {
@@ -284,8 +331,10 @@ public class PixelPaws extends JPanel
             f.setLocationRelativeTo(null);
             f.setVisible(true);
             f.addWindowListener(new java.awt.event.WindowAdapter() {
-                @Override public void windowClosing(java.awt.event.WindowEvent e) {
-                    if (p.bgMusic != null) p.bgMusic.close();
+                @Override
+                public void windowClosing(java.awt.event.WindowEvent e) {
+                    if (p.bgMusic != null)
+                        p.bgMusic.close();
                 }
             });
             p.requestFocusInWindow();
@@ -295,60 +344,61 @@ public class PixelPaws extends JPanel
     // ------------------------------------------------------------ background music
     void playBackgroundMusic() {
 
-    System.out.println("Working Directory: "
-            + new File(".").getAbsolutePath());
+        System.out.println("Working Directory: "
+                + new File(".").getAbsolutePath());
 
-    File[] locations = {
-        new File("music/GameBackgroundMsc.wav"),
-        new File("PawsBestVer/music/GameBackgroundMsc.wav")
-    };
+        File[] locations = {
+                new File("music/GameBackgroud.wav"),
+                new File("PawsBestVer/music/GameBackground.wav")
+        };
 
-    File musicFile = null;
+        File musicFile = null;
 
-    for (File file : locations) {
-        if (file.isFile()) {
-            musicFile = file;
-            break;
-        }
-    }
-
-    if (musicFile == null) {
-        System.out.println("MUSIC FILE NOT FOUND!");
-        return;
-    }
-
-    try {
-        AudioInputStream audioStream =
-                AudioSystem.getAudioInputStream(musicFile);
-
-        bgMusic = AudioSystem.getClip();
-        bgMusic.open(audioStream);
-
-        audioStream.close();
-
-        setMusicVolume(musicVolume);
-
-        System.out.println("Music file loaded successfully!");
-        System.out.println("Music Enabled: " + musicEnabled);
-
-        if (musicEnabled) {
-            bgMusic.setFramePosition(0);
-            bgMusic.loop(Clip.LOOP_CONTINUOUSLY);
-
-            System.out.println("BACKGROUND MUSIC PLAYING!");
+        for (File file : locations) {
+            if (file.isFile()) {
+                musicFile = file;
+                break;
+            }
         }
 
-    } catch (Exception e) {
-        System.out.println("MUSIC ERROR:");
-        e.printStackTrace();
+        if (musicFile == null) {
+            System.out.println("MUSIC FILE NOT FOUND!");
+            return;
+        }
+
+        try {
+            AudioInputStream audioStream = AudioSystem.getAudioInputStream(musicFile);
+
+            bgMusic = AudioSystem.getClip();
+            bgMusic.open(audioStream);
+
+            audioStream.close();
+
+            setMusicVolume(musicVolume);
+
+            System.out.println("Music file loaded successfully!");
+            System.out.println("Music Enabled: " + musicEnabled);
+
+            if (musicEnabled) {
+                bgMusic.setFramePosition(0);
+                bgMusic.loop(Clip.LOOP_CONTINUOUSLY);
+
+                System.out.println("BACKGROUND MUSIC PLAYING!");
+            }
+
+        } catch (Exception e) {
+            System.out.println("MUSIC ERROR:");
+            e.printStackTrace();
+        }
     }
-}
 
     void setMusicEnabled(boolean enabled) {
         musicEnabled = enabled;
-        if (bgMusic == null) return;
+        if (bgMusic == null)
+            return;
         if (enabled) {
-            if (!bgMusic.isRunning()) bgMusic.loop(Clip.LOOP_CONTINUOUSLY);
+            if (!bgMusic.isRunning())
+                bgMusic.loop(Clip.LOOP_CONTINUOUSLY);
         } else {
             bgMusic.stop();
         }
@@ -356,7 +406,8 @@ public class PixelPaws extends JPanel
 
     void setMusicVolume(int volume) {
         musicVolume = Math.max(0, Math.min(100, volume));
-        if (bgMusic == null) return;
+        if (bgMusic == null)
+            return;
         try {
             FloatControl control = (FloatControl) bgMusic.getControl(FloatControl.Type.MASTER_GAIN);
             float gain = musicVolume == 0 ? control.getMinimum() : (float) (20 * Math.log10(musicVolume / 100.0));
@@ -369,14 +420,17 @@ public class PixelPaws extends JPanel
 
     void loadBest() {
         try {
-            if (Files.exists(bestFile)) best = Integer.parseInt(new String(Files.readAllBytes(bestFile)).trim());
-        } catch (IOException | NumberFormatException ignored) { }
+            if (Files.exists(bestFile))
+                best = Integer.parseInt(new String(Files.readAllBytes(bestFile)).trim());
+        } catch (IOException | NumberFormatException ignored) {
+        }
     }
 
     void saveBest() {
         try {
             Files.write(bestFile, String.valueOf(best).getBytes());
-        } catch (IOException ignored) { }
+        } catch (IOException ignored) {
+        }
     }
 
     void loadSettings() {
@@ -385,13 +439,15 @@ public class PixelPaws extends JPanel
                 String saved = new String(Files.readAllBytes(settingsFile), StandardCharsets.UTF_8).trim();
                 difficulty = Difficulty.valueOf(saved);
             }
-        } catch (IOException | IllegalArgumentException ignored) { }
+        } catch (IOException | IllegalArgumentException ignored) {
+        }
     }
 
     void saveSettings() {
         try {
             Files.write(settingsFile, difficulty.name().getBytes(StandardCharsets.UTF_8));
-        } catch (IOException ignored) { }
+        } catch (IOException ignored) {
+        }
     }
 
     void setDifficulty(Difficulty next) {
@@ -400,24 +456,31 @@ public class PixelPaws extends JPanel
     }
 
     int speedMultiplier() {
-        if (difficulty == Difficulty.MEDIUM) return 2;
-        if (difficulty == Difficulty.HARD) return gameElapsedMs < 30000 ? 3 : 5;
+        if (difficulty == Difficulty.MEDIUM)
+            return 2;
+        if (difficulty == Difficulty.HARD)
+            return gameElapsedMs < 30000 ? 3 : 5;
         // DEFAULT restores the original game's adaptive speed curve; EASY is also 1x.
         return 1;
     }
 
     void loadPerformance() {
         try {
-            if (!Files.exists(performanceFile)) return;
+            if (!Files.exists(performanceFile))
+                return;
             for (String line : Files.readAllLines(performanceFile, StandardCharsets.UTF_8)) {
                 String[] parts = line.split("\\|", -1);
-                if (parts.length != 4) continue;
+                if (parts.length != 4)
+                    continue;
                 try {
                     performanceHistory.add(new GameRecord(Integer.parseInt(parts[0]), parts[1], parts[2], parts[3]));
-                } catch (NumberFormatException ignored) { }
-                if (performanceHistory.size() >= 100) break;
+                } catch (NumberFormatException ignored) {
+                }
+                if (performanceHistory.size() >= 100)
+                    break;
             }
-        } catch (IOException ignored) { }
+        } catch (IOException ignored) {
+        }
     }
 
     void savePerformance() {
@@ -429,15 +492,21 @@ public class PixelPaws extends JPanel
         }
         try {
             Files.write(performanceFile, lines, StandardCharsets.UTF_8);
-        } catch (IOException ignored) { }
+        } catch (IOException ignored) {
+        }
     }
 
     void recordRun() {
-        if (runRecorded) return;
+        if (runRecorded)
+            return;
         runRecorded = true;
-        if (score > best) { best = score; saveBest(); }
+        if (score > best) {
+            best = score;
+            saveBest();
+        }
         performanceHistory.add(0, new GameRecord(score, theme.label, NAMES[selected], difficulty.label));
-        while (performanceHistory.size() > 100) performanceHistory.remove(performanceHistory.size() - 1);
+        while (performanceHistory.size() > 100)
+            performanceHistory.remove(performanceHistory.size() - 1);
         trackerOffset = 0;
         savePerformance();
     }
@@ -446,18 +515,40 @@ public class PixelPaws extends JPanel
         obstacles.clear();
         pickups.clear();
         java.util.Arrays.fill(effectMs, 0);
-        py = GROUND; vy = 0; onGround = true; ducking = false;
-        downHeld = false; jumpQueued = false; paused = false;
-        holdSpace = false; holdUp = false; holdMouse = false;
-        skipUpper = false; themeMenu = false;
-        distance = 0; score = 0; speed = 6.5; scroll = 0;
-        gameElapsedMs = 0; runRecorded = false;
-        nextSpawn = 500; nextSpawnUp = 900; banner = 0;
-        nextPickupScore = 400; popupFrames = 0;
+        py = GROUND;
+        vy = 0;
+        onGround = true;
+        ducking = false;
+        downHeld = false;
+        jumpQueued = false;
+        paused = false;
+        holdSpace = false;
+        holdUp = false;
+        holdMouse = false;
+        skipUpper = false;
+        themeMenu = false;
+        distance = 0;
+        score = 0;
+        speed = 6.5;
+        scroll = 0;
+        gameElapsedMs = 0;
+        runRecorded = false;
+        nextSpawn = 500;
+        nextSpawnUp = 900;
+        banner = 0;
+        nextPickupScore = 400;
+        popupFrames = 0;
         nextDragonScore = 650 + rnd.nextInt(650);
         nextPortalScore = 3000 + rnd.nextInt(501);
-        portalX = -1; bonusStage = false; bonusStageMs = 0; bonusPickupTick = 0; fireAnim = 0;
-        upper = false; dropping = false; upQueued = false; dropQueued = false;
+        portalX = -1;
+        bonusStage = false;
+        bonusStageMs = 0;
+        bonusPickupTick = 0;
+        fireAnim = 0;
+        upper = false;
+        dropping = false;
+        upQueued = false;
+        dropQueued = false;
         theme = Theme.values()[themeChoice];
         lastNano = System.nanoTime();
         state = State.PLAY;
@@ -466,23 +557,30 @@ public class PixelPaws extends JPanel
     void die() {
         recordRun();
         state = State.OVER;
-        if (score > best) { best = score; saveBest(); }
+        if (score > best) {
+            best = score;
+            saveBest();
+        }
     }
 
     // ------------------------------------------------------------ game logic
-    @Override public void actionPerformed(ActionEvent e) {
+    @Override
+    public void actionPerformed(ActionEvent e) {
         update();
         repaint();
     }
 
     void update() {
         frame++;
-        if (banner > 0) banner--;
-        if (popupFrames > 0) popupFrames--;
+        if (banner > 0)
+            banner--;
+        if (popupFrames > 0)
+            popupFrames--;
         long now = System.nanoTime();
-        double dt = Math.min(50.0, (now - lastNano) / 1e6);   // real milliseconds since the last tick
+        double dt = Math.min(50.0, (now - lastNano) / 1e6); // real milliseconds since the last tick
         lastNano = now;
-        if (state != State.PLAY || paused || themeMenu) return;
+        if (state != State.PLAY || paused || themeMenu)
+            return;
 
         gameElapsedMs += dt;
         double normalSpeed = Math.min(14, 6.5 + score / 180.0);
@@ -495,53 +593,89 @@ public class PixelPaws extends JPanel
 
         // Booster timers
         for (int i = 0; i < effectMs.length; i++) {
-            if (effectMs[i] <= 0) continue;
+            if (effectMs[i] <= 0)
+                continue;
             effectMs[i] -= dt;
             if (effectMs[i] <= 0) {
                 effectMs[i] = 0;
-                if (i == WINGS) endWings();
+                if (i == WINGS)
+                    endWings();
             }
         }
         boolean flying = effectMs[WINGS] > 0, god = effectMs[GOD] > 0,
                 boost = effectMs[JUMP] > 0, dragon = effectMs[DRAGON] > 0;
 
         // player physics
-        if (flying) {                                   // WINGS: hold SPACE / UP / click to rise, DOWN to dive
-            if (holdSpace || holdUp || holdMouse) vy -= 1.0;
-            else if (downHeld) vy += 1.0;
-            else vy *= 0.85;
+        if (flying) { // WINGS: hold SPACE / UP / click to rise, DOWN to dive
+            if (holdSpace || holdUp || holdMouse)
+                vy -= 1.0;
+            else if (downHeld)
+                vy += 1.0;
+            else
+                vy *= 0.85;
             vy = Math.max(-7, Math.min(7, vy));
             py += vy;
-            if (py < CEILING) { py = CEILING; if (vy < 0) vy = 0; }
-            if (py > GROUND) { py = GROUND; if (vy > 0) vy = 0; }
-            onGround = false; dropping = false; skipUpper = false; ducking = false;
-            jumpQueued = false; upQueued = false; dropQueued = false;
-        } else {
-            if (dropQueued && onGround && upper) {     // DOWN: drop from the upper road to the lower road
-                upper = false; dropping = true; onGround = false; vy = 3;
+            if (py < CEILING) {
+                py = CEILING;
+                if (vy < 0)
+                    vy = 0;
             }
-            if (jumpQueued && onGround) {              // JUMP BOOST makes this jump much higher
+            if (py > GROUND) {
+                py = GROUND;
+                if (vy > 0)
+                    vy = 0;
+            }
+            onGround = false;
+            dropping = false;
+            skipUpper = false;
+            ducking = false;
+            jumpQueued = false;
+            upQueued = false;
+            dropQueued = false;
+        } else {
+            if (dropQueued && onGround && upper) { // DOWN: drop from the upper road to the lower road
+                upper = false;
+                dropping = true;
+                onGround = false;
+                vy = 3;
+            }
+            if (jumpQueued && onGround) { // JUMP BOOST makes this jump much higher
                 vy = boost ? -15.5 * JUMP_MUL : -15.5;
-                skipUpper = boost && !upper;           // a boosted jump flies past the upper road instead of landing on it
+                skipUpper = boost && !upper; // a boosted jump flies past the upper road instead of landing on it
                 onGround = false;
             }
-            if (upQueued && onGround) {                // UP: climb to the upper road (hop if already there)
+            if (upQueued && onGround) { // UP: climb to the upper road (hop if already there)
                 vy = upper ? (boost ? -15.5 * JUMP_MUL : -15.5) : -18.5;
                 skipUpper = false;
                 onGround = false;
             }
-            jumpQueued = false; upQueued = false; dropQueued = false;
+            jumpQueued = false;
+            upQueued = false;
+            dropQueued = false;
             if (!onGround) {
                 double prev = py;
                 vy += downHeld ? 2.2 : 0.85;
                 py += vy;
-                if (py < CEILING) { py = CEILING; if (vy < 0) vy = 0; }
-                if (vy > 0 && !dropping && !skipUpper && prev <= UPPER && py >= UPPER) {   // land on the upper road
-                    py = UPPER; vy = 0; onGround = true; upper = true;
-                } else if (py >= GROUND) {                                                  // land on the lower road
-                    py = GROUND; vy = 0; onGround = true; upper = false; dropping = false; skipUpper = false;
+                if (py < CEILING) {
+                    py = CEILING;
+                    if (vy < 0)
+                        vy = 0;
                 }
-                if (dropping && py > UPPER + 24) dropping = false;
+                if (vy > 0 && !dropping && !skipUpper && prev <= UPPER && py >= UPPER) { // land on the upper road
+                    py = UPPER;
+                    vy = 0;
+                    onGround = true;
+                    upper = true;
+                } else if (py >= GROUND) { // land on the lower road
+                    py = GROUND;
+                    vy = 0;
+                    onGround = true;
+                    upper = false;
+                    dropping = false;
+                    skipUpper = false;
+                }
+                if (dropping && py > UPPER + 24)
+                    dropping = false;
             }
             ducking = downHeld && onGround && !upper;
         }
@@ -567,13 +701,16 @@ public class PixelPaws extends JPanel
         if (!bonusStage) {
             // Normal stage obstacles.
             nextSpawn -= speed;
-            if (nextSpawn <= 0) spawn(0);
+            if (nextSpawn <= 0)
+                spawn(0);
             nextSpawnUp -= speed;
-            if (nextSpawnUp <= 0) spawn(1);
+            if (nextSpawnUp <= 0)
+                spawn(1);
 
             for (Obstacle o : obstacles) {
                 o.x -= (o.type == 2) ? speed + 0.8 : speed;
-                if (o.type == 2) o.bob = Math.sin(frame * 0.12) * 3;
+                if (o.type == 2)
+                    o.bob = Math.sin(frame * 0.12) * 3;
                 // Dragon Breath rapidly incinerates obstacles in front of the character.
                 if (dragon && o.x < PX + 490 && o.x + o.w > PX + 25
                         && (flying || o.lane == myLane)) {
@@ -582,7 +719,8 @@ public class PixelPaws extends JPanel
                 }
                 // GOD MODE ignores every hit; while flying you can hit things on either road.
                 if (!god && (flying || o.lane == myLane) && o.hitbox().intersects(me)) {
-                    die(); return;
+                    die();
+                    return;
                 }
             }
             obstacles.removeIf(o -> o.x + o.w < -30);
@@ -595,26 +733,34 @@ public class PixelPaws extends JPanel
                 bonusPickupTick = 0;
                 spawnBonusPickups();
             }
-            if (bonusStageMs <= 0) leaveBonusStage();
+            if (bonusStageMs <= 0)
+                leaveBonusStage();
         }
 
-        // The regular pool (including DOUBLE POINTS) is awarded at each 400-point milestone.
+        // The regular pool (including DOUBLE POINTS) is awarded at each 400-point
+        // milestone.
         // Use while so boosted scoring never skips a milestone.
         while (score >= nextPickupScore) {
-            if (!bonusStage) spawnPickup();
+            if (!bonusStage)
+                spawnPickup();
             nextPickupScore += 400;
         }
 
-        // Dragon Breath is a separate random, rare roll; it is never guaranteed by milestones.
+        // Dragon Breath is a separate random, rare roll; it is never guaranteed by
+        // milestones.
         if (score >= nextDragonScore) {
-            if (rnd.nextDouble() < 0.24) spawnDragonPickup();
+            if (rnd.nextDouble() < 0.24)
+                spawnDragonPickup();
             nextDragonScore = score + 450 + rnd.nextInt(850);
         }
 
         for (Pickup pk : pickups) {
             pk.x -= speed;
             pk.bob = Math.sin(frame * 0.1 + pk.kind * 2) * 5;
-            if (pk.box().intersects(me)) { pk.taken = true; collect(pk); }
+            if (pk.box().intersects(me)) {
+                pk.taken = true;
+                collect(pk);
+            }
         }
         pickups.removeIf(pk -> pk.taken || pk.x < -40);
     }
@@ -626,23 +772,29 @@ public class PixelPaws extends JPanel
 
     void spawn(int lane) {
         double x = W + 40;
-        for (Pickup pk : pickups) {                                          // keep rocks away from a booster
+        for (Pickup pk : pickups) { // keep rocks away from a booster
             if (pk.lane == lane && Math.abs(pk.x - x) < 150) {
-                if (lane == 0) nextSpawn = 70; else nextSpawnUp = 70;
+                if (lane == 0)
+                    nextSpawn = 70;
+                else
+                    nextSpawnUp = 70;
                 return;
             }
         }
         double r = rnd.nextDouble();
         if (score >= 100 && r < 0.25) {
-            obstacles.add(new Obstacle(2, x, lane));                        // flying spaceship
+            obstacles.add(new Obstacle(2, x, lane)); // flying spaceship
         } else if (r < 0.65) {
-            obstacles.add(new Obstacle(0, x, lane));                        // small rock
-            if (rnd.nextDouble() < 0.3) obstacles.add(new Obstacle(0, x + 52, lane));
+            obstacles.add(new Obstacle(0, x, lane)); // small rock
+            if (rnd.nextDouble() < 0.3)
+                obstacles.add(new Obstacle(0, x + 52, lane));
         } else {
-            obstacles.add(new Obstacle(1, x, lane));                        // big rock pile
+            obstacles.add(new Obstacle(1, x, lane)); // big rock pile
         }
-        if (lane == 0) nextSpawn = speed * 44 + rnd.nextDouble() * speed * 30;     // always a jumpable gap
-        else nextSpawnUp = speed * 52 + rnd.nextDouble() * speed * 40;
+        if (lane == 0)
+            nextSpawn = speed * 44 + rnd.nextDouble() * speed * 30; // always a jumpable gap
+        else
+            nextSpawnUp = speed * 52 + rnd.nextDouble() * speed * 40;
     }
 
     // ---- boosters
@@ -672,7 +824,8 @@ public class PixelPaws extends JPanel
     }
 
     void spawnBonusPickups() {
-        // Two or three drops per burst makes the temporary stage feel packed with rewards.
+        // Two or three drops per burst makes the temporary stage feel packed with
+        // rewards.
         int count = 2 + rnd.nextInt(2);
         for (int i = 0; i < count; i++) {
             int lane = rnd.nextInt(2);
@@ -712,13 +865,23 @@ public class PixelPaws extends JPanel
         popup = PU_NAMES[pk.kind] + "!  " + (int) PU_SECONDS[pk.kind] + " SECONDS";
         popupColor = PU_COLORS[pk.kind];
         popupFrames = 100;
-        if (pk.kind == WINGS) { onGround = false; dropping = false; skipUpper = false; vy = -6; }
-        if (pk.kind == DOUBLE) popup = "DOUBLE POINTS!  8 SECONDS";
-        if (pk.kind == DRAGON) popup = "LEGENDARY DRAGON BREATH!  10 SECONDS";
+        if (pk.kind == WINGS) {
+            onGround = false;
+            dropping = false;
+            skipUpper = false;
+            vy = -6;
+        }
+        if (pk.kind == DOUBLE)
+            popup = "DOUBLE POINTS!  8 SECONDS";
+        if (pk.kind == DRAGON)
+            popup = "LEGENDARY DRAGON BREATH!  10 SECONDS";
     }
 
-    void endWings() {                                   // wings ran out: fall back down onto a road
-        onGround = false; vy = 0; dropping = false; skipUpper = false;
+    void endWings() { // wings ran out: fall back down onto a road
+        onGround = false;
+        vy = 0;
+        dropping = false;
+        skipUpper = false;
         upper = py <= UPPER;
     }
 
@@ -726,7 +889,10 @@ public class PixelPaws extends JPanel
     void openThemeMenu() {
         themeMenu = true;
         themeChoice = theme.ordinal();
-        downHeld = false; holdSpace = false; holdUp = false; holdMouse = false;
+        downHeld = false;
+        holdSpace = false;
+        holdUp = false;
+        holdMouse = false;
     }
 
     void closeThemeMenu() {
@@ -737,58 +903,168 @@ public class PixelPaws extends JPanel
 
     void applyTheme(int i) {
         Theme t = Theme.values()[i];
-        if (t != theme) { theme = t; banner = 120; }
+        if (t != theme) {
+            theme = t;
+            banner = 120;
+        }
         closeThemeMenu();
     }
 
     void themeMenuKey(int k) {
-        if (k == KeyEvent.VK_LEFT || k == KeyEvent.VK_A) themeChoice = (themeChoice + NUM_THEMES - 1) % NUM_THEMES;
-        else if (k == KeyEvent.VK_RIGHT || k == KeyEvent.VK_D) themeChoice = (themeChoice + 1) % NUM_THEMES;
-        else if (k >= KeyEvent.VK_1 && k <= KeyEvent.VK_9) themeChoice = Math.min(k - KeyEvent.VK_1, NUM_THEMES - 1);
-        else if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE) applyTheme(themeChoice);
-        else if (k == KeyEvent.VK_ESCAPE || k == KeyEvent.VK_T) closeThemeMenu();
+        if (k == KeyEvent.VK_LEFT || k == KeyEvent.VK_A)
+            themeChoice = (themeChoice + NUM_THEMES - 1) % NUM_THEMES;
+        else if (k == KeyEvent.VK_RIGHT || k == KeyEvent.VK_D)
+            themeChoice = (themeChoice + 1) % NUM_THEMES;
+        else if (k >= KeyEvent.VK_1 && k <= KeyEvent.VK_9)
+            themeChoice = Math.min(k - KeyEvent.VK_1, NUM_THEMES - 1);
+        else if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE)
+            applyTheme(themeChoice);
+        else if (k == KeyEvent.VK_ESCAPE || k == KeyEvent.VK_T)
+            closeThemeMenu();
     }
 
     // ------------------------------------------------------------ painting
-    @Override protected void paintComponent(Graphics g0) {
+    @Override
+    protected void paintComponent(Graphics g0) {
         super.paintComponent(g0);
         Graphics2D g = (Graphics2D) g0;
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         switch (state) {
-            case MENU:     drawMenu(g);       break;
-            case SELECT:   drawSelect(g);     break;
-            case THEME:    stages.drawThemeSelect(g); break;
-            case SETTINGS: settings.draw(g); break;
-            case TRACKER:  tracker.draw(g); break;
-            default:       drawGame(g);       break;
+            case MENU:
+                drawMenu(g);
+                break;
+            case SELECT:
+                drawSelect(g);
+                break;
+            case THEME:
+                stages.drawThemeSelect(g);
+                break;
+            case SETTINGS:
+                settings.draw(g);
+                break;
+            case TRACKER:
+                tracker.draw(g);
+                break;
+            default:
+                drawGame(g);
+                break;
         }
         Toolkit.getDefaultToolkit().sync();
     }
 
     // ---- menu screens
+    // Main-menu artwork is drawn with Java2D; no external background image is needed.
     void drawMenuBg(Graphics2D g) {
-        g.setPaint(new GradientPaint(0, H, new Color(0x2FC4C9), W, 0, new Color(0x3A1C7A)));
-        g.fillRect(0, 0, W, H);
+        Graphics2D bg = (Graphics2D) g.create();
+        bg.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        // Bright cyan-to-royal-blue sky, similar to the reference menu.
+        bg.setPaint(new GradientPaint(0, 0, new Color(0x13B8E8),
+                W, H, new Color(0x1839B8)));
+        bg.fillRect(0, 0, W, H);
+
+        // Soft cyan light on the left and blue-violet light on the right.
+        bg.setPaint(new RadialGradientPaint(new Point2D.Float(95, 285), 490f,
+                new float[] { 0f, 0.62f, 1f },
+                new Color[] { new Color(100, 245, 250, 175),
+                        new Color(45, 190, 235, 80), new Color(20, 120, 220, 0) }));
+        bg.fillRect(0, 0, W, H);
+        bg.setPaint(new RadialGradientPaint(new Point2D.Float(850, 250), 470f,
+                new float[] { 0f, 0.65f, 1f },
+                new Color[] { new Color(35, 55, 185, 90),
+                        new Color(35, 65, 180, 35), new Color(35, 65, 180, 0) }));
+        bg.fillRect(0, 0, W, H);
+
+        // Small soft clouds behind the logo.
+        drawMenuCloud(bg, 205, 70, 1.0);
+        drawMenuCloud(bg, 680, 70, 1.0);
+
+        // Large fluffy clouds framing the lower-left and lower-right corners.
+        drawMenuCloud(bg, -28, 365, 2.05);
+        drawMenuCloud(bg, 825, 382, 2.0);
+
+        // Layered blue hills / cloud banks along the bottom edge.
+        bg.setColor(new Color(60, 190, 238, 105));
+        bg.fill(new Ellipse2D.Double(-110, 438, 560, 125));
+        bg.fill(new Ellipse2D.Double(440, 445, 620, 120));
+        bg.setColor(new Color(28, 145, 224, 145));
+        bg.fill(new Ellipse2D.Double(-100, 463, 610, 100));
+        bg.fill(new Ellipse2D.Double(420, 465, 650, 100));
+
+        // A thin glowing horizon line gives the character a grounded platform.
+        bg.setPaint(new GradientPaint(0, 466, new Color(100, 230, 255, 0),
+                0, 485, new Color(110, 235, 255, 125)));
+        bg.fillRect(0, 466, W, 20);
+        bg.setColor(new Color(190, 250, 255, 85));
+        bg.fillRect(0, 466, W, 2);
+        bg.dispose();
+    }
+
+    // Draws a soft, rounded cartoon cloud using overlapping ellipses.
+    void drawMenuCloud(Graphics2D g, double x, double y, double scale) {
+        Graphics2D cloud = (Graphics2D) g.create();
+        cloud.translate(x, y);
+        cloud.scale(scale, scale);
+
+        // Gentle blue shadow underneath the cloud.
+        cloud.setColor(new Color(35, 145, 220, 75));
+        cloud.fill(new Ellipse2D.Double(3, 25, 105, 35));
+
+        // White/cyan cloud body.
+        cloud.setPaint(new GradientPaint(0, 0, new Color(225, 255, 255),
+                0, 57, new Color(105, 215, 250)));
+        cloud.fill(new Ellipse2D.Double(0, 22, 108, 39));
+        cloud.fill(new Ellipse2D.Double(12, 8, 39, 43));
+        cloud.fill(new Ellipse2D.Double(36, 0, 48, 53));
+        cloud.fill(new Ellipse2D.Double(70, 15, 31, 38));
+
+        // Soft highlight and blue lower edge.
+        cloud.setColor(new Color(255, 255, 255, 115));
+        cloud.fill(new Ellipse2D.Double(20, 13, 25, 10));
+        cloud.fill(new Ellipse2D.Double(48, 7, 29, 11));
+        cloud.setColor(new Color(45, 165, 225, 95));
+        cloud.setStroke(new BasicStroke(2f));
+        cloud.draw(new Arc2D.Double(1, 19, 106, 43, 5, 170, Arc2D.OPEN));
+        cloud.dispose();
     }
 
     void drawMenu(Graphics2D g) {
         drawMenuBg(g);
-        text(g, "PIXELPAWS", W / 2.0, 76, 68, Color.BLACK);
-        text(g, "A ENDLESS RUNNER GAME", W / 2.0, 126, 19, Color.BLACK);
-        drawButton(g, menuStart, "START", GLASS, 29);
+
+        // Keep the original banner asset, enlarged and centered like the reference.
+        if (bannerImage != null && bannerImage.getWidth(this) > 0) {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(bannerImage, 110, 8, 680, 155, this);
+        } else {
+            text(g, "PIXELPAWS", W / 2.0, 92, 68, Color.WHITE);
+        }
+
+        // These are the existing button objects. Their hitboxes still match the
+        // buttons, so mouse interaction and menu navigation remain unchanged.
+        drawButton(g, menuStart, "START", GREEN, 29);
         drawButton(g, menuStage, "STAGES", YELLOW, 26);
         drawButton(g, menuTracker, "PERFORMANCE TRACKER", BLUE, 23);
         drawButton(g, menuSettings, "SETTINGS", GRAY, 25);
         drawButton(g, menuExit, "EXIT", RED, 27);
-        drawPlayer(g, 110, H - 30 - Math.abs(Math.sin(frame * 0.1)) * 14, 1.05, selected, true, false, frame);
-        text(g, "SETTINGS: S     PERFORMANCE: P     STAGES: T", W / 2.0, H - 16, 13, new Color(255, 255, 255, 220));
+
+        // Existing animated player character, unchanged game animation logic.
+        drawPlayer(g, 110,
+                H - 30 - Math.abs(Math.sin(frame * 0.1)) * 14,
+                1.05, selected, true, false, frame);
+
+        // Compact shortcut footer, matching the reference menu.
+        g.setColor(new Color(210, 250, 255, 65));
+        g.fillRoundRect(245, 489, 410, 2, 2, 2);
+        text(g, "SETTINGS:  S     |     PERFORMANCE:  P     |     STAGES:  T",
+                W / 2.0, H - 12, 11,
+                new Color(220, 250, 255, 225));
     }
 
-
-
-
-    double charX(int i) { return W / 2.0 + (i - selected) * 130; }
+    double charX(int i) {
+        return W / 2.0 + (i - selected) * 130;
+    }
 
     void drawSelect(Graphics2D g) {
         drawMenuBg(g);
@@ -816,23 +1092,26 @@ public class PixelPaws extends JPanel
 
     // ---- theme selection screen
 
-
-
-
-
     // ---- game screen
     void drawGame(Graphics2D g) {
         boolean flying = effectMs[WINGS] > 0;
         double drawY = py + (flying ? Math.sin(frame * 0.15) * 3 : 0);
-        if (bonusStage) drawBonusBackground(g); else drawBackground(g);
+        if (bonusStage)
+            drawBonusBackground(g);
+        else
+            drawBackground(g);
         drawGround(g);
         drawUpperRoad(g);
-        if (portalX >= 0 && !bonusStage) drawPortal(g, portalX);
-        for (Obstacle o : obstacles) drawObstacle(g, o);
-        for (Pickup pk : pickups) drawPickup(g, pk);
+        if (portalX >= 0 && !bonusStage)
+            drawPortal(g, portalX);
+        for (Obstacle o : obstacles)
+            drawObstacle(g, o);
+        for (Pickup pk : pickups)
+            drawPickup(g, pk);
         drawEffects(g, PX + PW / 2.0, drawY);
         drawPlayer(g, PX + PW / 2.0, drawY, 1.0, selected, state == State.PLAY && onGround && !paused, ducking, frame);
-        if (effectMs[DRAGON] > 0) drawDragonBreath(g, drawY);
+        if (effectMs[DRAGON] > 0)
+            drawDragonBreath(g, drawY);
 
         if (banner > 100) {
             float a = (banner - 100) / 20f * 0.7f;
@@ -851,7 +1130,7 @@ public class PixelPaws extends JPanel
             drawButton(g, new Rectangle(24, 18, 170, 40), "PIXELPAWS", GREEN, 20);
             drawButton(g, new Rectangle(W - 194, 18, 170, 40), "SCORE: " + score, RED, 20);
             text(g, "BEST: " + best, W - 109, 74, 14, Color.WHITE);
-            drawButton(g, changeBtn, "CHANGE THEME", GLASS, 18);
+            drawButton(g, changeBtn, "CHANGE THEME", BLUE, 18);
             text(g, bonusStage ? "BOOSTER DIMENSION" : theme.label, changeBtn.getCenterX(), 74, 14,
                     bonusStage ? new Color(0xFFB7FF) : Color.WHITE);
             text(g, difficulty.label + "  " + speedMultiplier() + "X", 305, 74, 14, Color.WHITE);
@@ -869,7 +1148,9 @@ public class PixelPaws extends JPanel
                 text(g, popup, W / 2.0 + 2, 175 - rise + 2, 30, new Color(0f, 0f, 0f, a * 0.6f));
                 text(g, popup, W / 2.0, 175 - rise, 30, alpha(popupColor, (int) (255 * a)));
             }
-            if (score < 80) text(g, "SPACE: JUMP   UP: CLIMB   DOWN: DROP / DUCK   T: THEME", W / 2.0, H - 20, 14, new Color(255, 255, 255, 230));
+            if (score < 80)
+                text(g, "SPACE: JUMP   UP: CLIMB   DOWN: DROP / DUCK   T: THEME", W / 2.0, H - 20, 14,
+                        new Color(255, 255, 255, 230));
             if (paused) {
                 g.setColor(new Color(0, 0, 0, 120));
                 g.fillRect(0, 0, W, H);
@@ -896,7 +1177,10 @@ public class PixelPaws extends JPanel
         for (int i = 0; i < 10; i++) {
             double r = (i % 2 == 0) ? ro : ri, a = -Math.PI / 2 + i * Math.PI / 5;
             double x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-            if (i == 0) p.moveTo(x, y); else p.lineTo(x, y);
+            if (i == 0)
+                p.moveTo(x, y);
+            else
+                p.lineTo(x, y);
         }
         p.closePath();
         return p;
@@ -911,7 +1195,7 @@ public class PixelPaws extends JPanel
             g.fill(new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));
         }
         g.setPaint(new RadialGradientPaint((float) (cx - 6), (float) (cy - 7), 26f,
-                new float[]{0f, 1f}, new Color[]{Color.WHITE, c}));
+                new float[] { 0f, 1f }, new Color[] { Color.WHITE, c }));
         g.fill(new Ellipse2D.Double(cx - 19, cy - 19, 38, 38));
         g.setColor(Color.BLACK);
         g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
@@ -949,7 +1233,8 @@ public class PixelPaws extends JPanel
             flame.curveTo(cx + 12, cy - 4, cx + 15, cy + 6, cx + 5, cy + 11);
             flame.curveTo(cx + 2, cy + 3, cx - 2, cy + 3, cx - 2, cy + 10);
             flame.closePath();
-            g.setColor(new Color(0xB51F13)); g.fill(flame);
+            g.setColor(new Color(0xB51F13));
+            g.fill(flame);
             g.setColor(new Color(0xFFF176));
             g.fill(new Ellipse2D.Double(cx - 4, cy - 2, 8, 13));
         }
@@ -1007,7 +1292,8 @@ public class PixelPaws extends JPanel
     void drawDragonBreath(Graphics2D g, double feetY) {
         double mouthX = PX + PW - 2;
         double mouthY = feetY - 41;
-        // Fast-moving flame tongues make it look like the character is continuously breathing fire.
+        // Fast-moving flame tongues make it look like the character is continuously
+        // breathing fire.
         for (int i = 0; i < 10; i++) {
             double t = ((fireAnim * 0.105 + i * 0.103) % 1.0);
             double x = mouthX + 22 + t * 430;
@@ -1035,7 +1321,11 @@ public class PixelPaws extends JPanel
         Path2D w = new Path2D.Double();
         w.moveTo(0, 0);
         w.curveTo(18, -22, 48, -30, 66, -14);
-        w.lineTo(58, -8); w.lineTo(64, -2); w.lineTo(53, 2); w.lineTo(57, 10); w.lineTo(42, 11);
+        w.lineTo(58, -8);
+        w.lineTo(64, -2);
+        w.lineTo(53, 2);
+        w.lineTo(57, 10);
+        w.lineTo(42, 11);
         w.curveTo(28, 12, 12, 9, 0, 0);
         w.closePath();
         g.setPaint(new GradientPaint(0, -20, Color.WHITE, 60, 10, new Color(0xBFE6FF)));
@@ -1093,7 +1383,8 @@ public class PixelPaws extends JPanel
     void drawEffectHud(Graphics2D g) {
         int row = 0;
         for (int i = 0; i < effectMs.length; i++) {
-            if (effectMs[i] <= 0) continue;
+            if (effectMs[i] <= 0)
+                continue;
             int x = W - 194, y = 90 + row * 32, w = 170, h = 26;
             boolean low = effectMs[i] < 3000 && (frame / 8) % 2 == 0;
             double frac = effectMs[i] / (PU_SECONDS[i] * 1000);
@@ -1113,7 +1404,9 @@ public class PixelPaws extends JPanel
     }
 
     // ---- background themes
-    static double mod(double a, double m) { return ((a % m) + m) % m; }
+    static double mod(double a, double m) {
+        return ((a % m) + m) % m;
+    }
 
     static int hash(int n) {
         n = (n ^ 61) ^ (n >>> 16);
@@ -1129,7 +1422,9 @@ public class PixelPaws extends JPanel
         g.fillRect(0, 0, W, H);
         switch (theme) {
             case NEON:
-                nebula(g); stars(g); drawCity(g, new Color(0x15133B), new Color(0x42F5F2));
+                nebula(g);
+                stars(g);
+                drawCity(g, new Color(0x15133B), new Color(0x42F5F2));
                 break;
             case DESSERT:
                 sun(g, 720, 105, 48, new Color(255, 236, 140));
@@ -1138,7 +1433,9 @@ public class PixelPaws extends JPanel
                 hills(g, 0.35, new Color(0xC77B3D), 75, 24, 0.009);
                 break;
             case MOON:
-                nebula(g); stars(g); planet(g);
+                nebula(g);
+                stars(g);
+                planet(g);
                 g.setColor(new Color(190, 190, 210, 90));
                 for (int i = 0; i < 12; i++) {
                     double x = mod(i * 113 - scroll * 0.12, W + 80) - 40;
@@ -1194,7 +1491,9 @@ public class PixelPaws extends JPanel
                 drawCaveBackground(g);
                 break;
             case ALIEN_PLANET:
-                nebula(g); stars(g); planet(g);
+                nebula(g);
+                stars(g);
+                planet(g);
                 drawAlienLandscape(g);
                 break;
             case JUNKYARD:
@@ -1240,7 +1539,7 @@ public class PixelPaws extends JPanel
         for (int i = 0; i < 10; i++) {
             double x = mod(i * 120 - scroll * 0.3, W + 100) - 50;
             g.setColor(new Color(0x8B4513));
-            g.fillRect((int)x, GROUND - 45, 25, 45);
+            g.fillRect((int) x, GROUND - 45, 25, 45);
             g.setColor(new Color(0x4A3525));
             g.fill(new Ellipse2D.Double(x - 10, GROUND - 70, 45, 30));
         }
@@ -1249,12 +1548,13 @@ public class PixelPaws extends JPanel
     void drawRainbow(Graphics2D g) {
         clouds(g, 0.05, 200);
         int cx = W / 2, cy = GROUND + 100;
-        Color[] rColors = {new Color(255,0,0,120), new Color(255,127,0,120), new Color(255,255,0,120),
-                           new Color(0,255,0,120), new Color(0,0,255,120), new Color(139,0,255,120)};
+        Color[] rColors = { new Color(255, 0, 0, 120), new Color(255, 127, 0, 120), new Color(255, 255, 0, 120),
+                new Color(0, 255, 0, 120), new Color(0, 0, 255, 120), new Color(139, 0, 255, 120) };
         g.setStroke(new BasicStroke(12f));
         for (int i = 0; i < rColors.length; i++) {
             g.setColor(rColors[i]);
-            g.draw(new Arc2D.Double(cx - 350 + i * 12, cy - 350 + i * 12, 700 - i * 24, 700 - i * 24, 0, 180, Arc2D.OPEN));
+            g.draw(new Arc2D.Double(cx - 350 + i * 12, cy - 350 + i * 12, 700 - i * 24, 700 - i * 24, 0, 180,
+                    Arc2D.OPEN));
         }
         g.setStroke(new BasicStroke(1f));
         hills(g, 0.15, new Color(0xA8F0C6), 110, 25, 0.008);
@@ -1267,8 +1567,8 @@ public class PixelPaws extends JPanel
         for (int i = 0; i < 8; i++) {
             double x = mod(i * 150 - scroll * 0.25, W + 100) - 50;
             g.setColor(new Color(0x10081C));
-            g.fillRect((int)x + 10, GROUND - 50, 8, 50);
-            g.fillRect((int)x, GROUND - 70, 28, 25);
+            g.fillRect((int) x + 10, GROUND - 50, 8, 50);
+            g.fillRect((int) x, GROUND - 70, 28, 25);
             // floating ghosts
             double gy = 100 + Math.sin(frame * 0.08 + i) * 20;
             double gx = mod(i * 130 - scroll * 0.1, W);
@@ -1285,7 +1585,9 @@ public class PixelPaws extends JPanel
             for (int x = 0; x <= W; x += 30) {
                 a.lineTo(x, 50 + i * 30 + Math.sin((x + frame * 4) * 0.01 + i) * 25);
             }
-            a.lineTo(W, 0); a.lineTo(0, 0); a.closePath();
+            a.lineTo(W, 0);
+            a.lineTo(0, 0);
+            a.closePath();
             g.setColor(new Color(50, 255, 180, 50));
             g.fill(a);
         }
@@ -1295,9 +1597,10 @@ public class PixelPaws extends JPanel
         for (int i = 0; i < 6; i++) {
             double x = mod(i * 180 - scroll * 0.22, W + 100) - 50;
             g.setColor(Color.WHITE);
-            g.fillRect((int)x, GROUND - 60, 10, 60);
+            g.fillRect((int) x, GROUND - 60, 10, 60);
             g.setColor(Color.RED);
-            for(int c=0; c<60; c+=15) g.fillRect((int)x, GROUND - 60 + c, 10, 6);
+            for (int c = 0; c < 60; c += 15)
+                g.fillRect((int) x, GROUND - 60 + c, 10, 6);
         }
     }
 
@@ -1331,7 +1634,7 @@ public class PixelPaws extends JPanel
         g.setColor(new Color(0x5C4632));
         for (int i = 0; i < 12; i++) {
             double x = mod(i * 90 - scroll * 0.2, W + 100) - 50;
-            g.fillRect((int)x, GROUND - 160, 24, 160);
+            g.fillRect((int) x, GROUND - 160, 24, 160);
             g.fill(new Arc2D.Double(x - 23, GROUND - 180, 70, 40, 0, 180, Arc2D.OPEN));
         }
         // Stadium spotlight beams
@@ -1356,7 +1659,7 @@ public class PixelPaws extends JPanel
             g.setColor(new Color(0x237831));
             g.fill(new Ellipse2D.Double(x - 30, GROUND - 110, 80, 120));
             g.setColor(new Color(0x0C3011));
-            g.fillRect((int)x + 5, GROUND - 50, 10, 50);
+            g.fillRect((int) x + 5, GROUND - 50, 10, 50);
         }
     }
 
@@ -1375,9 +1678,9 @@ public class PixelPaws extends JPanel
         for (int i = 0; i < 7; i++) {
             double x = mod(i * 140 - scroll * 0.25, W + 100) - 50;
             g.setColor(new Color(0, 229, 255, 80));
-            g.fillRect((int)x, GROUND - 180, 35, 180);
+            g.fillRect((int) x, GROUND - 180, 35, 180);
             g.setColor(Color.WHITE);
-            g.fillRect((int)x + 5, GROUND - 180 + (frame * 3 + i * 20) % 160, 25, 6);
+            g.fillRect((int) x + 5, GROUND - 180 + (frame * 3 + i * 20) % 160, 25, 6);
         }
         g.setStroke(new BasicStroke(1f));
     }
@@ -1388,7 +1691,7 @@ public class PixelPaws extends JPanel
         for (int i = 0; i < 8; i++) {
             double x = mod(i * 130 - scroll * 0.2, W + 100) - 50;
             g.setColor(new Color(0x171C15));
-            g.fillRect((int)x + 12, GROUND - 80, 12, 80);
+            g.fillRect((int) x + 12, GROUND - 80, 12, 80);
             g.fill(new Ellipse2D.Double(x, GROUND - 110, 36, 40));
         }
         // Will-o'-the-wisps / Fireflies
@@ -1411,7 +1714,7 @@ public class PixelPaws extends JPanel
             // Distant vehicle lights on background roads
             for (int i = 0; i < 5; i++) {
                 double vx = mod(i * 220 + scroll * (0.4 + lane * 0.2), W);
-                g.fillRect((int)vx, ly + 4, 16, 6);
+                g.fillRect((int) vx, ly + 4, 16, 6);
             }
         }
     }
@@ -1424,7 +1727,7 @@ public class PixelPaws extends JPanel
         g.fill(new Ellipse2D.Double(oasisX, GROUND - 50, 140, 30));
         g.setColor(new Color(0x15803D));
         for (int p = 0; p < 3; p++) {
-            g.fillRect((int)oasisX + 30 + p * 30, GROUND - 90, 8, 45);
+            g.fillRect((int) oasisX + 30 + p * 30, GROUND - 90, 8, 45);
             g.fill(new Ellipse2D.Double(oasisX + 15 + p * 30, GROUND - 110, 38, 25));
         }
         hills(g, 0.20, new Color(0xB45309), 110, 35, 0.007);
@@ -1443,7 +1746,7 @@ public class PixelPaws extends JPanel
             double x = mod(i * 125 - scroll * 0.22, W + 100) - 50;
             double y = GROUND - 95 - (i % 3) * 12;
             g.setColor(new Color(0x79512F));
-            g.fillRect((int)x - 4, (int)y + 18, 8, 38);
+            g.fillRect((int) x - 4, (int) y + 18, 8, 38);
             g.setColor(new Color(0x368A45));
             g.fill(new Ellipse2D.Double(x - 25, y - 8, 50, 45));
         }
@@ -1459,7 +1762,7 @@ public class PixelPaws extends JPanel
     }
 
     void drawSeasonMix(Graphics2D g) {
-        int phase = (int)(distance / 1800) % 4;
+        int phase = (int) (distance / 1800) % 4;
         switch (phase) {
             case 0:
                 sun(g, 720, 95, 38, new Color(255, 235, 130));
@@ -1491,13 +1794,19 @@ public class PixelPaws extends JPanel
             double x = mod(i * 145 - scroll * 0.18, W + 150) - 75;
             int h = 90 + hash(i + 12) % 130;
             Path2D stalactite = new Path2D.Double();
-            stalactite.moveTo(x, 0); stalactite.lineTo(x + 45, 0);
-            stalactite.lineTo(x + 22, h); stalactite.closePath();
-            g.setColor(new Color(0x3B3449)); g.fill(stalactite);
+            stalactite.moveTo(x, 0);
+            stalactite.lineTo(x + 45, 0);
+            stalactite.lineTo(x + 22, h);
+            stalactite.closePath();
+            g.setColor(new Color(0x3B3449));
+            g.fill(stalactite);
             Path2D stalagmite = new Path2D.Double();
-            stalagmite.moveTo(x, GROUND); stalagmite.lineTo(x + 50, GROUND);
-            stalagmite.lineTo(x + 25, GROUND - h * 0.55); stalagmite.closePath();
-            g.setColor(new Color(0x62566F)); g.fill(stalagmite);
+            stalagmite.moveTo(x, GROUND);
+            stalagmite.lineTo(x + 50, GROUND);
+            stalagmite.lineTo(x + 25, GROUND - h * 0.55);
+            stalagmite.closePath();
+            g.setColor(new Color(0x62566F));
+            g.fill(stalagmite);
         }
     }
 
@@ -1518,9 +1827,9 @@ public class PixelPaws extends JPanel
             double x = mod(i * 83 - scroll * 0.22, W + 90) - 45;
             double y = GROUND - bh;
             g.setColor(buildings);
-            g.fillRect((int)x, (int)y, (int)bw, (int)bh);
-            for (int wy = (int)y + 12; wy < GROUND - 10; wy += 18) {
-                for (int wx = (int)x + 8; wx < x + bw - 5; wx += 13) {
+            g.fillRect((int) x, (int) y, (int) bw, (int) bh);
+            for (int wy = (int) y + 12; wy < GROUND - 10; wy += 18) {
+                for (int wx = (int) x + 8; wx < x + bw - 5; wx += 13) {
                     if (hash(wx + wy + i) % 3 != 0) {
                         g.setColor(lights);
                         g.fillRect(wx, wy, 4, 6);
@@ -1544,7 +1853,8 @@ public class PixelPaws extends JPanel
     void hills(Graphics2D g, double par, Color c, double base, double amp, double freq) {
         Path2D p = new Path2D.Double();
         p.moveTo(0, GROUND);
-        for (int x = 0; x <= W; x += 10) p.lineTo(x, GROUND - base + Math.sin((x + scroll * par) * freq) * amp);
+        for (int x = 0; x <= W; x += 10)
+            p.lineTo(x, GROUND - base + Math.sin((x + scroll * par) * freq) * amp);
         p.lineTo(W, GROUND);
         p.closePath();
         g.setColor(c);
@@ -1602,11 +1912,11 @@ public class PixelPaws extends JPanel
     }
 
     void nebula(Graphics2D g) {
-        g.setPaint(new RadialGradientPaint(280, 180, 260, new float[]{0f, 1f},
-                new Color[]{new Color(140, 60, 200, 90), new Color(0, 0, 0, 0)}));
+        g.setPaint(new RadialGradientPaint(280, 180, 260, new float[] { 0f, 1f },
+                new Color[] { new Color(140, 60, 200, 90), new Color(0, 0, 0, 0) }));
         g.fillRect(0, 0, W, H);
-        g.setPaint(new RadialGradientPaint(700, 300, 220, new float[]{0f, 1f},
-                new Color[]{new Color(40, 120, 220, 70), new Color(0, 0, 0, 0)}));
+        g.setPaint(new RadialGradientPaint(700, 300, 220, new float[] { 0f, 1f },
+                new Color[] { new Color(40, 120, 220, 70), new Color(0, 0, 0, 0) }));
         g.fillRect(0, 0, W, H);
     }
 
@@ -1659,7 +1969,8 @@ public class PixelPaws extends JPanel
 
         Path2D p = new Path2D.Double();
         p.moveTo(0, GROUND + 18);
-        for (int x = 0; x <= W; x += 10) p.lineTo(x, GROUND - 4 + Math.sin((x + scroll) * 0.03) * 2.5);
+        for (int x = 0; x <= W; x += 10)
+            p.lineTo(x, GROUND - 4 + Math.sin((x + scroll) * 0.03) * 2.5);
         p.lineTo(W, GROUND + 18);
         p.closePath();
         g.setColor(theme.groundTop);
@@ -1667,13 +1978,16 @@ public class PixelPaws extends JPanel
         g.setColor(new Color(0, 0, 0, 50));
         g.fillRect(0, GROUND + 18, W, 3);
 
-        if (theme == Theme.WINTER || theme == Theme.NORTHPOLE) snowfall(g);
-        if (theme == Theme.DESSERT || theme == Theme.RAGNAROK || theme == Theme.COUNTRYSIDE || theme == Theme.SPRING || theme == Theme.SEASONS || theme == Theme.JUNGLE || theme == Theme.BOGLAND) {
+        if (theme == Theme.WINTER || theme == Theme.NORTHPOLE)
+            snowfall(g);
+        if (theme == Theme.DESSERT || theme == Theme.RAGNAROK || theme == Theme.COUNTRYSIDE || theme == Theme.SPRING
+                || theme == Theme.SEASONS || theme == Theme.JUNGLE || theme == Theme.BOGLAND) {
             g.setStroke(new BasicStroke(2f));
             g.setColor(theme == Theme.JUNGLE ? new Color(0x1B5E20) : new Color(0x5FAE2A));
             for (int i = -1; i <= W / sp + 1; i++) {
                 int hs = hash(i + off + 33);
-                if (hs % 3 != 0) continue;
+                if (hs % 3 != 0)
+                    continue;
                 double x = i * sp - sh + hs % 50;
                 g.draw(new Line2D.Double(x, GROUND - 3, x - 5, GROUND - 15));
                 g.draw(new Line2D.Double(x, GROUND - 3, x, GROUND - 18));
@@ -1694,7 +2008,8 @@ public class PixelPaws extends JPanel
         g.fillRect(0, UPPER + 14, W, 20);
         Path2D p = new Path2D.Double();
         p.moveTo(0, UPPER + 18);
-        for (int x = 0; x <= W; x += 10) p.lineTo(x, UPPER - 4 + Math.sin((x + scroll) * 0.03) * 2.5);
+        for (int x = 0; x <= W; x += 10)
+            p.lineTo(x, UPPER - 4 + Math.sin((x + scroll) * 0.03) * 2.5);
         p.lineTo(W, UPPER + 18);
         p.closePath();
         g.setColor(theme.groundTop);
@@ -1717,113 +2032,174 @@ public class PixelPaws extends JPanel
         double x = o.x, y = o.y + (o.type == 2 ? o.bob : 0), w = o.w, h = o.h;
         switch (theme) {
             case NEON:
-                if (o.type == 2) drawCyberDrone(g, x, y, w, h, new Color(0x39F5FF));
-                else drawEnergyBlock(g, x, y, w, h, new Color(0x39F5FF));
+                if (o.type == 2)
+                    drawCyberDrone(g, x, y, w, h, new Color(0x39F5FF));
+                else
+                    drawEnergyBlock(g, x, y, w, h, new Color(0x39F5FF));
                 break;
             case DESSERT:
-                if (o.type == 2) drawFlyingHazard(g, x, y, w, h, new Color(0x6B4B2A));
-                else drawCactus(g, x, y, w, h, new Color(0x398348));
+                if (o.type == 2)
+                    drawFlyingHazard(g, x, y, w, h, new Color(0x6B4B2A));
+                else
+                    drawCactus(g, x, y, w, h, new Color(0x398348));
                 break;
             case MOON:
-                if (o.type == 2) drawShip(g, x, y, w, h);
-                else if (o.type == 0) drawCrater(g, x, y, w, h);
-                else drawAlien(g, x, y, w, h);
+                if (o.type == 2)
+                    drawShip(g, x, y, w, h);
+                else if (o.type == 0)
+                    drawCrater(g, x, y, w, h);
+                else
+                    drawAlien(g, x, y, w, h);
                 break;
             case RAGNAROK:
-                if (o.type == 2) drawFlyingHazard(g, x, y, w, h, new Color(0xE7A15E));
-                else drawRuneStone(g, x, y, w, h);
+                if (o.type == 2)
+                    drawFlyingHazard(g, x, y, w, h, new Color(0xE7A15E));
+                else
+                    drawRuneStone(g, x, y, w, h);
                 break;
             case VOLCANO:
-                if (o.type == 2) drawFireOrb(g, x, y, w, h);
-                else drawMagmaRock(g, x, y, w, h);
+                if (o.type == 2)
+                    drawFireOrb(g, x, y, w, h);
+                else
+                    drawMagmaRock(g, x, y, w, h);
                 break;
             case ROOFTOPS:
-                if (o.type == 2) drawCyberDrone(g, x, y, w, h, new Color(0xFF9D78));
-                else drawRooftopVent(g, x, y, w, h);
+                if (o.type == 2)
+                    drawCyberDrone(g, x, y, w, h, new Color(0xFF9D78));
+                else
+                    drawRooftopVent(g, x, y, w, h);
                 break;
             case COUNTRYSIDE:
-                if (o.type == 2) drawFlyingHazard(g, x, y, w, h, new Color(0x7C5A32));
-                else if (o.type == 0) drawHayBale(g, x, y, w, h);
-                else drawFence(g, x, y, w, h, new Color(0x8C5B31));
+                if (o.type == 2)
+                    drawFlyingHazard(g, x, y, w, h, new Color(0x7C5A32));
+                else if (o.type == 0)
+                    drawHayBale(g, x, y, w, h);
+                else
+                    drawFence(g, x, y, w, h, new Color(0x8C5B31));
                 break;
             case WINTER:
-                if (o.type == 2) drawIcicle(g, x, y, w, h);
-                else if (o.type == 0) drawSnowMound(g, x, y, w, h);
-                else drawSnowman(g, x, y, w, h);
+                if (o.type == 2)
+                    drawIcicle(g, x, y, w, h);
+                else if (o.type == 0)
+                    drawSnowMound(g, x, y, w, h);
+                else
+                    drawSnowman(g, x, y, w, h);
                 break;
             case SPRING:
-                if (o.type == 2) drawButterfly(g, x, y, w, h);
-                else drawThornBush(g, x, y, w, h);
+                if (o.type == 2)
+                    drawButterfly(g, x, y, w, h);
+                else
+                    drawThornBush(g, x, y, w, h);
                 break;
             case SEASONS:
-                if (o.type == 2) drawFlyingLeaves(g, x, y, w, h);
-                else if (o.type == 0) drawLeafPile(g, x, y, w, h);
-                else drawSeasonTree(g, x, y, w, h);
+                if (o.type == 2)
+                    drawFlyingLeaves(g, x, y, w, h);
+                else if (o.type == 0)
+                    drawLeafPile(g, x, y, w, h);
+                else
+                    drawSeasonTree(g, x, y, w, h);
                 break;
             case CAVES:
-                if (o.type == 2) drawBat(g, x, y, w, h);
-                else drawStalagmite(g, x, y, w, h);
+                if (o.type == 2)
+                    drawBat(g, x, y, w, h);
+                else
+                    drawStalagmite(g, x, y, w, h);
                 break;
             case ALIEN_PLANET:
-                if (o.type == 2) drawShip(g, x, y, w, h);
-                else if (o.type == 0) drawAlienPod(g, x, y, w, h);
-                else drawAlien(g, x, y, w, h);
+                if (o.type == 2)
+                    drawShip(g, x, y, w, h);
+                else if (o.type == 0)
+                    drawAlienPod(g, x, y, w, h);
+                else
+                    drawAlien(g, x, y, w, h);
                 break;
             case JUNKYARD:
-                if (o.type == 2) drawCyberDrone(g, x, y, w, h, new Color(0xE6B56A));
-                else if (o.type == 0) drawTire(g, x, y, w, h);
-                else drawScrapPile(g, x, y, w, h);
+                if (o.type == 2)
+                    drawCyberDrone(g, x, y, w, h, new Color(0xE6B56A));
+                else if (o.type == 0)
+                    drawTire(g, x, y, w, h);
+                else
+                    drawScrapPile(g, x, y, w, h);
                 break;
             case RAINBOW:
-                if (o.type == 2) drawRainbowCloud(g, x, y, w, h);
-                else drawCrystal(g, x, y, w, h, new Color(0xCF78F3));
+                if (o.type == 2)
+                    drawRainbowCloud(g, x, y, w, h);
+                else
+                    drawCrystal(g, x, y, w, h, new Color(0xCF78F3));
                 break;
             case HAUNTED:
-                if (o.type == 2) drawBat(g, x, y, w, h);
-                else if (o.type == 0) drawTombstone(g, x, y, w, h);
-                else drawGhost(g, x, y, w, h);
+                if (o.type == 2)
+                    drawBat(g, x, y, w, h);
+                else if (o.type == 0)
+                    drawTombstone(g, x, y, w, h);
+                else
+                    drawGhost(g, x, y, w, h);
                 break;
             case NORTHPOLE:
-                if (o.type == 2) drawOrnament(g, x, y, w, h);
-                else if (o.type == 0) drawCandyCane(g, x, y, w, h);
-                else drawSnowMound(g, x, y, w, h);
+                if (o.type == 2)
+                    drawOrnament(g, x, y, w, h);
+                else if (o.type == 0)
+                    drawCandyCane(g, x, y, w, h);
+                else
+                    drawSnowMound(g, x, y, w, h);
                 break;
             case NUCLEAR_PLANT:
-                if (o.type == 2) drawToxicDrone(g, x, y, w, h);
-                else drawToxicBarrel(g, x, y, w, h);
+                if (o.type == 2)
+                    drawToxicDrone(g, x, y, w, h);
+                else
+                    drawToxicBarrel(g, x, y, w, h);
                 break;
             case ARENA:
-                if (o.type == 2) drawFlyingHazard(g, x, y, w, h, new Color(0xD8B56C));
-                else if (o.type == 0) drawArenaBlock(g, x, y, w, h);
-                else drawArenaPillar(g, x, y, w, h);
+                if (o.type == 2)
+                    drawFlyingHazard(g, x, y, w, h, new Color(0xD8B56C));
+                else if (o.type == 0)
+                    drawArenaBlock(g, x, y, w, h);
+                else
+                    drawArenaPillar(g, x, y, w, h);
                 break;
             case JUNGLE:
-                if (o.type == 2) drawFlyingHazard(g, x, y, w, h, new Color(0xE1D46B));
-                else if (o.type == 0) drawFallenLog(g, x, y, w, h);
-                else drawThornBush(g, x, y, w, h);
+                if (o.type == 2)
+                    drawFlyingHazard(g, x, y, w, h, new Color(0xE1D46B));
+                else if (o.type == 0)
+                    drawFallenLog(g, x, y, w, h);
+                else
+                    drawThornBush(g, x, y, w, h);
                 break;
             case PROGNOSIN:
-                if (o.type == 2) drawCyberDrone(g, x, y, w, h, new Color(0x00E5FF));
-                else drawLaserBarrier(g, x, y, w, h);
+                if (o.type == 2)
+                    drawCyberDrone(g, x, y, w, h, new Color(0x00E5FF));
+                else
+                    drawLaserBarrier(g, x, y, w, h);
                 break;
             case BOGLAND:
-                if (o.type == 2) drawDragonfly(g, x, y, w, h);
-                else if (o.type == 0) drawSwampStump(g, x, y, w, h);
-                else drawSlime(g, x, y, w, h);
+                if (o.type == 2)
+                    drawDragonfly(g, x, y, w, h);
+                else if (o.type == 0)
+                    drawSwampStump(g, x, y, w, h);
+                else
+                    drawSlime(g, x, y, w, h);
                 break;
             case SUPER_HIGHWAY:
-                if (o.type == 2) drawFlyingCar(g, x, y, w, h);
-                else if (o.type == 0) drawTrafficCone(g, x, y, w, h);
-                else drawRoadBarrier(g, x, y, w, h);
+                if (o.type == 2)
+                    drawFlyingCar(g, x, y, w, h);
+                else if (o.type == 0)
+                    drawTrafficCone(g, x, y, w, h);
+                else
+                    drawRoadBarrier(g, x, y, w, h);
                 break;
             case SUPER_DESERT:
-                if (o.type == 2) drawFlyingHazard(g, x, y, w, h, new Color(0x5E4831));
-                else if (o.type == 0) drawCactus(g, x, y, w, h, new Color(0x3D8451));
-                else drawMagmaRock(g, x, y, w, h);
+                if (o.type == 2)
+                    drawFlyingHazard(g, x, y, w, h, new Color(0x5E4831));
+                else if (o.type == 0)
+                    drawCactus(g, x, y, w, h, new Color(0x3D8451));
+                else
+                    drawMagmaRock(g, x, y, w, h);
                 break;
             default:
-                if (o.type == 2) drawShip(g, x, y, w, h);
-                else drawRock(g, x, y, w, h);
+                if (o.type == 2)
+                    drawShip(g, x, y, w, h);
+                else
+                    drawRock(g, x, y, w, h);
                 break;
         }
     }
@@ -1837,353 +2213,567 @@ public class PixelPaws extends JPanel
 
     void drawEnergyBlock(Graphics2D g, double x, double y, double w, double h, Color c) {
         Path2D p = new Path2D.Double();
-        p.moveTo(x + w * .12, y + h * .18); p.lineTo(x + w * .75, y);
-        p.lineTo(x + w, y + h * .25); p.lineTo(x + w * .86, y + h);
-        p.lineTo(x + w * .12, y + h * .88); p.closePath();
+        p.moveTo(x + w * .12, y + h * .18);
+        p.lineTo(x + w * .75, y);
+        p.lineTo(x + w, y + h * .25);
+        p.lineTo(x + w * .86, y + h);
+        p.lineTo(x + w * .12, y + h * .88);
+        p.closePath();
         g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 70));
         g.fill(new Ellipse2D.Double(x - 6, y - 5, w + 12, h + 10));
-        g.setPaint(new GradientPaint((float)x, (float)y, Color.WHITE, (float)(x+w), (float)(y+h), c.darker()));
-        g.fill(p); outline(g, p, c.brighter());
-        g.setColor(Color.WHITE); g.drawLine((int)(x+w*.27), (int)(y+h*.26), (int)(x+w*.68), (int)(y+h*.68));
+        g.setPaint(new GradientPaint((float) x, (float) y, Color.WHITE, (float) (x + w), (float) (y + h), c.darker()));
+        g.fill(p);
+        outline(g, p, c.brighter());
+        g.setColor(Color.WHITE);
+        g.drawLine((int) (x + w * .27), (int) (y + h * .26), (int) (x + w * .68), (int) (y + h * .68));
     }
 
     void drawCyberDrone(Graphics2D g, double x, double y, double w, double h, Color c) {
         g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 55));
         g.fill(new Ellipse2D.Double(x - 3, y - 3, w + 6, h + 6));
-        g.setColor(new Color(35, 39, 61)); g.fillRoundRect((int)(x+w*.15), (int)(y+h*.2), (int)(w*.7), (int)(h*.6), 12, 12);
-        g.setColor(c); g.setStroke(new BasicStroke(3f));
-        g.drawLine((int)(x+w*.08), (int)(y+h*.5), (int)(x+w*.92), (int)(y+h*.5));
-        g.fillOval((int)(x+w*.32), (int)(y+h*.34), (int)(w*.16), (int)(h*.28));
-        g.fillOval((int)(x+w*.58), (int)(y+h*.34), (int)(w*.16), (int)(h*.28));
+        g.setColor(new Color(35, 39, 61));
+        g.fillRoundRect((int) (x + w * .15), (int) (y + h * .2), (int) (w * .7), (int) (h * .6), 12, 12);
+        g.setColor(c);
+        g.setStroke(new BasicStroke(3f));
+        g.drawLine((int) (x + w * .08), (int) (y + h * .5), (int) (x + w * .92), (int) (y + h * .5));
+        g.fillOval((int) (x + w * .32), (int) (y + h * .34), (int) (w * .16), (int) (h * .28));
+        g.fillOval((int) (x + w * .58), (int) (y + h * .34), (int) (w * .16), (int) (h * .28));
         g.setStroke(new BasicStroke(1f));
     }
 
     void drawCactus(Graphics2D g, double x, double y, double w, double h, Color c) {
         g.setColor(c.darker());
-        g.fillRoundRect((int)(x+w*.36), (int)(y+h*.12), (int)(w*.30), (int)(h*.88), 12, 12);
+        g.fillRoundRect((int) (x + w * .36), (int) (y + h * .12), (int) (w * .30), (int) (h * .88), 12, 12);
         if (w > 50) {
-            g.fillRoundRect((int)(x+w*.05), (int)(y+h*.42), (int)(w*.34), (int)(h*.17), 9, 9);
-            g.fillRoundRect((int)(x+w*.08), (int)(y+h*.25), (int)(w*.15), (int)(h*.35), 9, 9);
-            g.fillRoundRect((int)(x+w*.62), (int)(y+h*.55), (int)(w*.31), (int)(h*.16), 9, 9);
-            g.fillRoundRect((int)(x+w*.76), (int)(y+h*.36), (int)(w*.15), (int)(h*.35), 9, 9);
+            g.fillRoundRect((int) (x + w * .05), (int) (y + h * .42), (int) (w * .34), (int) (h * .17), 9, 9);
+            g.fillRoundRect((int) (x + w * .08), (int) (y + h * .25), (int) (w * .15), (int) (h * .35), 9, 9);
+            g.fillRoundRect((int) (x + w * .62), (int) (y + h * .55), (int) (w * .31), (int) (h * .16), 9, 9);
+            g.fillRoundRect((int) (x + w * .76), (int) (y + h * .36), (int) (w * .15), (int) (h * .35), 9, 9);
         }
-        g.setColor(c.brighter()); g.fillRoundRect((int)(x+w*.42), (int)(y+h*.16), (int)(w*.08), (int)(h*.75), 5, 5);
+        g.setColor(c.brighter());
+        g.fillRoundRect((int) (x + w * .42), (int) (y + h * .16), (int) (w * .08), (int) (h * .75), 5, 5);
         g.setColor(new Color(255, 255, 220, 190));
-        for (int i=1;i<5;i++) g.drawLine((int)(x+w*.3), (int)(y+h*i/5.0), (int)(x+w*.36), (int)(y+h*i/5.0));
+        for (int i = 1; i < 5; i++)
+            g.drawLine((int) (x + w * .3), (int) (y + h * i / 5.0), (int) (x + w * .36), (int) (y + h * i / 5.0));
     }
 
     void drawCrater(Graphics2D g, double x, double y, double w, double h) {
         g.setColor(new Color(0xB8BBD2));
-        g.fill(new Ellipse2D.Double(x, y + h*.35, w, h*.62));
+        g.fill(new Ellipse2D.Double(x, y + h * .35, w, h * .62));
         g.setColor(new Color(0x777B96));
-        g.fill(new Ellipse2D.Double(x+w*.10, y+h*.48, w*.80, h*.37));
+        g.fill(new Ellipse2D.Double(x + w * .10, y + h * .48, w * .80, h * .37));
         g.setColor(new Color(0x35384D));
-        g.fill(new Ellipse2D.Double(x+w*.22, y+h*.57, w*.56, h*.21));
-        g.setColor(new Color(255,255,255,105));
-        g.drawArc((int)(x+w*.12), (int)(y+h*.43), (int)(w*.72), (int)(h*.32), 10, 155);
+        g.fill(new Ellipse2D.Double(x + w * .22, y + h * .57, w * .56, h * .21));
+        g.setColor(new Color(255, 255, 255, 105));
+        g.drawArc((int) (x + w * .12), (int) (y + h * .43), (int) (w * .72), (int) (h * .32), 10, 155);
     }
 
     void drawAlien(Graphics2D g, double x, double y, double w, double h) {
         Color green = new Color(0x79D65D);
-        g.setColor(new Color(0,0,0,45)); g.fillOval((int)(x+w*.13), (int)(y+h*.82), (int)(w*.75), Math.max(5,(int)(h*.15)));
+        g.setColor(new Color(0, 0, 0, 45));
+        g.fillOval((int) (x + w * .13), (int) (y + h * .82), (int) (w * .75), Math.max(5, (int) (h * .15)));
         g.setColor(green.darker());
-        g.fillRoundRect((int)(x+w*.23), (int)(y+h*.52), (int)(w*.54), (int)(h*.44), 14, 14);
-        g.setColor(green); g.fillOval((int)(x+w*.12), (int)(y+h*.05), (int)(w*.76), (int)(h*.65));
+        g.fillRoundRect((int) (x + w * .23), (int) (y + h * .52), (int) (w * .54), (int) (h * .44), 14, 14);
+        g.setColor(green);
+        g.fillOval((int) (x + w * .12), (int) (y + h * .05), (int) (w * .76), (int) (h * .65));
         g.setColor(new Color(0x102719));
-        g.fillOval((int)(x+w*.26), (int)(y+h*.29), (int)(w*.18), (int)(h*.22));
-        g.fillOval((int)(x+w*.57), (int)(y+h*.29), (int)(w*.18), (int)(h*.22));
-        g.setColor(Color.WHITE); g.fillOval((int)(x+w*.30), (int)(y+h*.32), (int)(w*.06), (int)(h*.07));
-        g.fillOval((int)(x+w*.61), (int)(y+h*.32), (int)(w*.06), (int)(h*.07));
-        g.setColor(green.darker()); g.drawLine((int)(x+w*.34), (int)(y+h*.03), (int)(x+w*.27), (int)(y-h*.04));
-        g.drawLine((int)(x+w*.66), (int)(y+h*.03), (int)(x+w*.73), (int)(y-h*.04));
-        g.setColor(new Color(255,100,140)); g.fillOval((int)(x+w*.15), (int)(y+h*.34), 5, 5); g.fillOval((int)(x+w*.78), (int)(y+h*.34), 5, 5);
+        g.fillOval((int) (x + w * .26), (int) (y + h * .29), (int) (w * .18), (int) (h * .22));
+        g.fillOval((int) (x + w * .57), (int) (y + h * .29), (int) (w * .18), (int) (h * .22));
+        g.setColor(Color.WHITE);
+        g.fillOval((int) (x + w * .30), (int) (y + h * .32), (int) (w * .06), (int) (h * .07));
+        g.fillOval((int) (x + w * .61), (int) (y + h * .32), (int) (w * .06), (int) (h * .07));
+        g.setColor(green.darker());
+        g.drawLine((int) (x + w * .34), (int) (y + h * .03), (int) (x + w * .27), (int) (y - h * .04));
+        g.drawLine((int) (x + w * .66), (int) (y + h * .03), (int) (x + w * .73), (int) (y - h * .04));
+        g.setColor(new Color(255, 100, 140));
+        g.fillOval((int) (x + w * .15), (int) (y + h * .34), 5, 5);
+        g.fillOval((int) (x + w * .78), (int) (y + h * .34), 5, 5);
     }
 
     void drawRuneStone(Graphics2D g, double x, double y, double w, double h) {
         drawRock(g, x, y, w, h);
-        g.setColor(new Color(0xFFE0A0)); g.setStroke(new BasicStroke(2f));
-        g.drawLine((int)(x+w*.5), (int)(y+h*.18), (int)(x+w*.5), (int)(y+h*.78));
-        g.drawLine((int)(x+w*.3), (int)(y+h*.42), (int)(x+w*.72), (int)(y+h*.42));
-        g.drawLine((int)(x+w*.34), (int)(y+h*.65), (int)(x+w*.68), (int)(y+h*.25));
+        g.setColor(new Color(0xFFE0A0));
+        g.setStroke(new BasicStroke(2f));
+        g.drawLine((int) (x + w * .5), (int) (y + h * .18), (int) (x + w * .5), (int) (y + h * .78));
+        g.drawLine((int) (x + w * .3), (int) (y + h * .42), (int) (x + w * .72), (int) (y + h * .42));
+        g.drawLine((int) (x + w * .34), (int) (y + h * .65), (int) (x + w * .68), (int) (y + h * .25));
         g.setStroke(new BasicStroke(1f));
     }
 
     void drawMagmaRock(Graphics2D g, double x, double y, double w, double h) {
         drawRock(g, x, y, w, h);
-        g.setColor(new Color(0xFF4A24)); g.setStroke(new BasicStroke(Math.max(2f, (float)(w/24))));
-        g.drawLine((int)(x+w*.28), (int)(y+h*.7), (int)(x+w*.47), (int)(y+h*.42));
-        g.drawLine((int)(x+w*.47), (int)(y+h*.42), (int)(x+w*.63), (int)(y+h*.62));
-        g.drawLine((int)(x+w*.63), (int)(y+h*.62), (int)(x+w*.78), (int)(y+h*.28));
+        g.setColor(new Color(0xFF4A24));
+        g.setStroke(new BasicStroke(Math.max(2f, (float) (w / 24))));
+        g.drawLine((int) (x + w * .28), (int) (y + h * .7), (int) (x + w * .47), (int) (y + h * .42));
+        g.drawLine((int) (x + w * .47), (int) (y + h * .42), (int) (x + w * .63), (int) (y + h * .62));
+        g.drawLine((int) (x + w * .63), (int) (y + h * .62), (int) (x + w * .78), (int) (y + h * .28));
         g.setStroke(new BasicStroke(1f));
     }
 
     void drawRooftopVent(Graphics2D g, double x, double y, double w, double h) {
-        int ix=(int)x, iy=(int)y, iw=(int)w;
-        g.setColor(new Color(0x414A5D)); g.fillRoundRect(ix, iy+(int)(h*.3), iw, (int)(h*.7), 6, 6);
-        g.setColor(new Color(0x8795A9)); g.fillRoundRect(ix+(int)(w*.08), iy+(int)(h*.15), (int)(w*.84), (int)(h*.22), 5, 5);
+        int ix = (int) x, iy = (int) y, iw = (int) w;
+        g.setColor(new Color(0x414A5D));
+        g.fillRoundRect(ix, iy + (int) (h * .3), iw, (int) (h * .7), 6, 6);
+        g.setColor(new Color(0x8795A9));
+        g.fillRoundRect(ix + (int) (w * .08), iy + (int) (h * .15), (int) (w * .84), (int) (h * .22), 5, 5);
         g.setColor(new Color(0x252B3A));
-        for(int i=1;i<5;i++) g.drawLine(ix+(int)(w*.12), iy+(int)(h*(.35+i*.11)), ix+(int)(w*.88), iy+(int)(h*(.35+i*.11)));
+        for (int i = 1; i < 5; i++)
+            g.drawLine(ix + (int) (w * .12), iy + (int) (h * (.35 + i * .11)), ix + (int) (w * .88),
+                    iy + (int) (h * (.35 + i * .11)));
     }
 
     void drawFlyingHazard(Graphics2D g, double x, double y, double w, double h, Color c) {
         Path2D wings = new Path2D.Double();
-        wings.moveTo(x+w*.5,y+h*.48); wings.lineTo(x+w*.06,y+h*.06); wings.lineTo(x+w*.18,y+h*.72); wings.lineTo(x+w*.5,y+h*.82);
-        wings.lineTo(x+w*.82,y+h*.72); wings.lineTo(x+w*.94,y+h*.06); wings.closePath();
-        g.setColor(c.darker()); g.fill(wings);
-        g.setColor(c); g.fillOval((int)(x+w*.37),(int)(y+h*.22),(int)(w*.26),(int)(h*.55));
-        g.setColor(Color.BLACK); g.fillOval((int)(x+w*.43),(int)(y+h*.36),4,4); g.fillOval((int)(x+w*.55),(int)(y+h*.36),4,4);
+        wings.moveTo(x + w * .5, y + h * .48);
+        wings.lineTo(x + w * .06, y + h * .06);
+        wings.lineTo(x + w * .18, y + h * .72);
+        wings.lineTo(x + w * .5, y + h * .82);
+        wings.lineTo(x + w * .82, y + h * .72);
+        wings.lineTo(x + w * .94, y + h * .06);
+        wings.closePath();
+        g.setColor(c.darker());
+        g.fill(wings);
+        g.setColor(c);
+        g.fillOval((int) (x + w * .37), (int) (y + h * .22), (int) (w * .26), (int) (h * .55));
+        g.setColor(Color.BLACK);
+        g.fillOval((int) (x + w * .43), (int) (y + h * .36), 4, 4);
+        g.fillOval((int) (x + w * .55), (int) (y + h * .36), 4, 4);
     }
 
     void drawHayBale(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0xE0B74D)); g.fillRoundRect((int)x,(int)(y+h*.30),(int)w,(int)(h*.70),8,8);
-        g.setColor(new Color(0x9D752B)); g.setStroke(new BasicStroke(2f));
-        for(int i=1;i<4;i++) g.drawLine((int)(x+w*i/4.0),(int)(y+h*.32),(int)(x+w*i/4.0),(int)(y+h*.97));
+        g.setColor(new Color(0xE0B74D));
+        g.fillRoundRect((int) x, (int) (y + h * .30), (int) w, (int) (h * .70), 8, 8);
+        g.setColor(new Color(0x9D752B));
+        g.setStroke(new BasicStroke(2f));
+        for (int i = 1; i < 4; i++)
+            g.drawLine((int) (x + w * i / 4.0), (int) (y + h * .32), (int) (x + w * i / 4.0), (int) (y + h * .97));
         g.setStroke(new BasicStroke(1f));
     }
 
     void drawFence(Graphics2D g, double x, double y, double w, double h, Color c) {
-        g.setColor(c); g.fillRect((int)(x+w*.08),(int)(y+h*.15),(int)(w*.13),(int)(h*.85));
-        g.fillRect((int)(x+w*.79),(int)(y+h*.15),(int)(w*.13),(int)(h*.85));
-        g.fillRoundRect((int)x,(int)(y+h*.32),(int)w,(int)(h*.17),4,4);
-        g.fillRoundRect((int)x,(int)(y+h*.65),(int)w,(int)(h*.17),4,4);
+        g.setColor(c);
+        g.fillRect((int) (x + w * .08), (int) (y + h * .15), (int) (w * .13), (int) (h * .85));
+        g.fillRect((int) (x + w * .79), (int) (y + h * .15), (int) (w * .13), (int) (h * .85));
+        g.fillRoundRect((int) x, (int) (y + h * .32), (int) w, (int) (h * .17), 4, 4);
+        g.fillRoundRect((int) x, (int) (y + h * .65), (int) w, (int) (h * .17), 4, 4);
     }
 
     void drawSnowMound(Graphics2D g, double x, double y, double w, double h) {
         g.setColor(new Color(0xC9E7F8));
-        g.fill(new Ellipse2D.Double(x,y+h*.30,w,h*.70));
-        g.setColor(Color.WHITE); g.fill(new Ellipse2D.Double(x+w*.12,y+h*.35,w*.58,h*.27));
-        g.setColor(new Color(0x80AFCB)); g.drawArc((int)x,(int)(y+h*.35),(int)w,(int)(h*.6),180,160);
+        g.fill(new Ellipse2D.Double(x, y + h * .30, w, h * .70));
+        g.setColor(Color.WHITE);
+        g.fill(new Ellipse2D.Double(x + w * .12, y + h * .35, w * .58, h * .27));
+        g.setColor(new Color(0x80AFCB));
+        g.drawArc((int) x, (int) (y + h * .35), (int) w, (int) (h * .6), 180, 160);
     }
 
     void drawSnowman(Graphics2D g, double x, double y, double w, double h) {
         g.setColor(Color.WHITE);
-        g.fillOval((int)(x+w*.12),(int)(y+h*.48),(int)(w*.76),(int)(h*.52));
-        g.fillOval((int)(x+w*.22),(int)(y+h*.10),(int)(w*.56),(int)(h*.48));
-        g.setColor(new Color(0x3B5367)); g.fillRect((int)(x+w*.2),(int)(y+h*.12),(int)(w*.6),(int)(h*.1));
-        g.fillRect((int)(x+w*.32),(int)(y-h*.02),(int)(w*.36),(int)(h*.2));
+        g.fillOval((int) (x + w * .12), (int) (y + h * .48), (int) (w * .76), (int) (h * .52));
+        g.fillOval((int) (x + w * .22), (int) (y + h * .10), (int) (w * .56), (int) (h * .48));
+        g.setColor(new Color(0x3B5367));
+        g.fillRect((int) (x + w * .2), (int) (y + h * .12), (int) (w * .6), (int) (h * .1));
+        g.fillRect((int) (x + w * .32), (int) (y - h * .02), (int) (w * .36), (int) (h * .2));
         g.setColor(new Color(0xE87B35));
-        Polygon nose = new Polygon(new int[]{(int)(x+w*.49),(int)(x+w*.80),(int)(x+w*.49)},new int[]{(int)(y+h*.29),(int)(y+h*.34),(int)(y+h*.38)},3); g.fill(nose);
-        g.setColor(Color.BLACK); g.fillOval((int)(x+w*.36),(int)(y+h*.25),4,4); g.fillOval((int)(x+w*.59),(int)(y+h*.25),4,4);
+        Polygon nose = new Polygon(new int[] { (int) (x + w * .49), (int) (x + w * .80), (int) (x + w * .49) },
+                new int[] { (int) (y + h * .29), (int) (y + h * .34), (int) (y + h * .38) }, 3);
+        g.fill(nose);
+        g.setColor(Color.BLACK);
+        g.fillOval((int) (x + w * .36), (int) (y + h * .25), 4, 4);
+        g.fillOval((int) (x + w * .59), (int) (y + h * .25), 4, 4);
     }
 
     void drawIcicle(Graphics2D g, double x, double y, double w, double h) {
-        Path2D p = new Path2D.Double(); p.moveTo(x+w*.05,y); p.lineTo(x+w*.95,y); p.lineTo(x+w*.66,y+h*.58); p.lineTo(x+w*.55,y+h); p.lineTo(x+w*.34,y+h*.53); p.closePath();
-        g.setColor(new Color(0xAEEBFF)); g.fill(p); outline(g,p,new Color(0x397FA0));
-        g.setColor(new Color(255,255,255,180)); g.drawLine((int)(x+w*.27),(int)(y+h*.12),(int)(x+w*.48),(int)(y+h*.47));
+        Path2D p = new Path2D.Double();
+        p.moveTo(x + w * .05, y);
+        p.lineTo(x + w * .95, y);
+        p.lineTo(x + w * .66, y + h * .58);
+        p.lineTo(x + w * .55, y + h);
+        p.lineTo(x + w * .34, y + h * .53);
+        p.closePath();
+        g.setColor(new Color(0xAEEBFF));
+        g.fill(p);
+        outline(g, p, new Color(0x397FA0));
+        g.setColor(new Color(255, 255, 255, 180));
+        g.drawLine((int) (x + w * .27), (int) (y + h * .12), (int) (x + w * .48), (int) (y + h * .47));
     }
 
     void drawThornBush(Graphics2D g, double x, double y, double w, double h) {
         g.setColor(new Color(0x287E42));
-        for(int i=0;i<4;i++) g.fillOval((int)(x+w*i*.21),(int)(y+h*.38),(int)(w*.42),(int)(h*.62));
+        for (int i = 0; i < 4; i++)
+            g.fillOval((int) (x + w * i * .21), (int) (y + h * .38), (int) (w * .42), (int) (h * .62));
         g.setColor(new Color(0x88E56D));
-        for(int i=0;i<4;i++) { int xx=(int)(x+w*(.13+i*.23)); Polygon th=new Polygon(new int[]{xx-5,xx+5,xx},new int[]{(int)(y+h*.48),(int)(y+h*.48),(int)(y+h*.12)},3);g.fill(th); }
-        g.setColor(new Color(0xFFB9E6)); g.fillOval((int)(x+w*.36),(int)(y+h*.22),9,9); g.fillOval((int)(x+w*.7),(int)(y+h*.3),7,7);
+        for (int i = 0; i < 4; i++) {
+            int xx = (int) (x + w * (.13 + i * .23));
+            Polygon th = new Polygon(new int[] { xx - 5, xx + 5, xx },
+                    new int[] { (int) (y + h * .48), (int) (y + h * .48), (int) (y + h * .12) }, 3);
+            g.fill(th);
+        }
+        g.setColor(new Color(0xFFB9E6));
+        g.fillOval((int) (x + w * .36), (int) (y + h * .22), 9, 9);
+        g.fillOval((int) (x + w * .7), (int) (y + h * .3), 7, 7);
     }
 
     void drawButterfly(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0xF28CCD)); g.fillOval((int)(x+w*.12),(int)(y+h*.05),(int)(w*.38),(int)(h*.7));
-        g.setColor(new Color(0x8B78FF)); g.fillOval((int)(x+w*.5),(int)(y+h*.05),(int)(w*.38),(int)(h*.7));
-        g.setColor(new Color(0x6B3B74)); g.fillRoundRect((int)(x+w*.45),(int)(y+h*.18),(int)(w*.12),(int)(h*.65),6,6);
-        g.drawArc((int)(x+w*.42),(int)(y-h*.08),(int)(w*.18),(int)(h*.4),25,120);
+        g.setColor(new Color(0xF28CCD));
+        g.fillOval((int) (x + w * .12), (int) (y + h * .05), (int) (w * .38), (int) (h * .7));
+        g.setColor(new Color(0x8B78FF));
+        g.fillOval((int) (x + w * .5), (int) (y + h * .05), (int) (w * .38), (int) (h * .7));
+        g.setColor(new Color(0x6B3B74));
+        g.fillRoundRect((int) (x + w * .45), (int) (y + h * .18), (int) (w * .12), (int) (h * .65), 6, 6);
+        g.drawArc((int) (x + w * .42), (int) (y - h * .08), (int) (w * .18), (int) (h * .4), 25, 120);
     }
 
     void drawLeafPile(Graphics2D g, double x, double y, double w, double h) {
-        Color[] cs={new Color(0xC95E32),new Color(0xE0A638),new Color(0x7AAB49)};
-        for(int i=0;i<7;i++){ double xx=x+(i%4)*w/4.5, yy=y+h*(.4+(i%3)*.08); g.setColor(cs[i%cs.length]); g.fill(new Ellipse2D.Double(xx,yy,w*.27,h*.45)); }
+        Color[] cs = { new Color(0xC95E32), new Color(0xE0A638), new Color(0x7AAB49) };
+        for (int i = 0; i < 7; i++) {
+            double xx = x + (i % 4) * w / 4.5, yy = y + h * (.4 + (i % 3) * .08);
+            g.setColor(cs[i % cs.length]);
+            g.fill(new Ellipse2D.Double(xx, yy, w * .27, h * .45));
+        }
     }
 
     void drawSeasonTree(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x76502F)); g.fillRect((int)(x+w*.42),(int)(y+h*.38),(int)(w*.18),(int)(h*.62));
-        g.setColor(new Color(0xC66C3E)); g.fillOval((int)(x+w*.10),(int)(y+h*.05),(int)(w*.8),(int)(h*.55));
-        g.setColor(new Color(0xEACB5A)); g.fillOval((int)(x+w*.22),(int)(y+h*.18),(int)(w*.48),(int)(h*.3));
+        g.setColor(new Color(0x76502F));
+        g.fillRect((int) (x + w * .42), (int) (y + h * .38), (int) (w * .18), (int) (h * .62));
+        g.setColor(new Color(0xC66C3E));
+        g.fillOval((int) (x + w * .10), (int) (y + h * .05), (int) (w * .8), (int) (h * .55));
+        g.setColor(new Color(0xEACB5A));
+        g.fillOval((int) (x + w * .22), (int) (y + h * .18), (int) (w * .48), (int) (h * .3));
     }
 
     void drawStalagmite(Graphics2D g, double x, double y, double w, double h) {
-        Path2D p=new Path2D.Double(); p.moveTo(x,y+h);p.lineTo(x+w*.18,y+h*.48);p.lineTo(x+w*.42,y+h*.22);p.lineTo(x+w*.54,y);p.lineTo(x+w*.7,y+h*.43);p.lineTo(x+w,y+h);p.closePath();
-        g.setPaint(new GradientPaint((float)x,(float)y,new Color(0xAAA1AE),(float)(x+w),(float)(y+h),new Color(0x514B5A)));g.fill(p);outline(g,p,new Color(0x302B36));
+        Path2D p = new Path2D.Double();
+        p.moveTo(x, y + h);
+        p.lineTo(x + w * .18, y + h * .48);
+        p.lineTo(x + w * .42, y + h * .22);
+        p.lineTo(x + w * .54, y);
+        p.lineTo(x + w * .7, y + h * .43);
+        p.lineTo(x + w, y + h);
+        p.closePath();
+        g.setPaint(new GradientPaint((float) x, (float) y, new Color(0xAAA1AE), (float) (x + w), (float) (y + h),
+                new Color(0x514B5A)));
+        g.fill(p);
+        outline(g, p, new Color(0x302B36));
     }
 
     void drawBat(Graphics2D g, double x, double y, double w, double h) {
         g.setColor(new Color(0x342448));
-        Polygon wings=new Polygon(new int[]{(int)(x+w*.5),(int)(x+w*.27),(int)(x+w*.08),(int)(x+w*.22),(int)(x+w*.4),(int)(x+w*.5),(int)(x+w*.6),(int)(x+w*.78),(int)(x+w*.92),(int)(x+w*.73)},new int[]{(int)(y+h*.52),(int)(y+h*.18),(int)(y+h*.3),(int)(y+h*.83),(int)(y+h*.62),(int)(y+h*.78),(int)(y+h*.62),(int)(y+h*.83),(int)(y+h*.3),(int)(y+h*.18)},10);g.fillPolygon(wings);
-        g.setColor(new Color(0xFF5050));g.fillOval((int)(x+w*.4),(int)(y+h*.35),5,5);g.fillOval((int)(x+w*.55),(int)(y+h*.35),5,5);
+        Polygon wings = new Polygon(
+                new int[] { (int) (x + w * .5), (int) (x + w * .27), (int) (x + w * .08), (int) (x + w * .22),
+                        (int) (x + w * .4), (int) (x + w * .5), (int) (x + w * .6), (int) (x + w * .78),
+                        (int) (x + w * .92), (int) (x + w * .73) },
+                new int[] { (int) (y + h * .52), (int) (y + h * .18), (int) (y + h * .3), (int) (y + h * .83),
+                        (int) (y + h * .62), (int) (y + h * .78), (int) (y + h * .62), (int) (y + h * .83),
+                        (int) (y + h * .3), (int) (y + h * .18) },
+                10);
+        g.fillPolygon(wings);
+        g.setColor(new Color(0xFF5050));
+        g.fillOval((int) (x + w * .4), (int) (y + h * .35), 5, 5);
+        g.fillOval((int) (x + w * .55), (int) (y + h * .35), 5, 5);
     }
 
     void drawAlienPod(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x7546A8)); g.fillOval((int)(x+w*.14),(int)(y+h*.30),(int)(w*.72),(int)(h*.7));
-        g.setColor(new Color(0x55E7BB)); g.fillOval((int)(x+w*.25),(int)(y+h*.45),(int)(w*.5),(int)(h*.24));
-        g.setColor(new Color(0xC5FF79)); g.fillOval((int)(x+w*.35),(int)(y+h*.12),(int)(w*.3),(int)(h*.45));
-        g.setColor(new Color(0x321B4A)); g.drawOval((int)(x+w*.14),(int)(y+h*.3),(int)(w*.72),(int)(h*.7));
+        g.setColor(new Color(0x7546A8));
+        g.fillOval((int) (x + w * .14), (int) (y + h * .30), (int) (w * .72), (int) (h * .7));
+        g.setColor(new Color(0x55E7BB));
+        g.fillOval((int) (x + w * .25), (int) (y + h * .45), (int) (w * .5), (int) (h * .24));
+        g.setColor(new Color(0xC5FF79));
+        g.fillOval((int) (x + w * .35), (int) (y + h * .12), (int) (w * .3), (int) (h * .45));
+        g.setColor(new Color(0x321B4A));
+        g.drawOval((int) (x + w * .14), (int) (y + h * .3), (int) (w * .72), (int) (h * .7));
     }
 
     void drawTire(Graphics2D g, double x, double y, double w, double h) {
-        double d=Math.min(w,h);
-        g.setColor(new Color(0x303238));g.fillOval((int)(x+(w-d)/2),(int)(y+h-d),(int)d,(int)d);
-        g.setColor(new Color(0x777B80));g.fillOval((int)(x+(w-d)/2+d*.27),(int)(y+h-d+d*.27),(int)(d*.46),(int)(d*.46));
-        g.setColor(new Color(0x151719));g.drawOval((int)(x+(w-d)/2),(int)(y+h-d),(int)d,(int)d);
-        g.setColor(new Color(0xA0A4A8));g.drawOval((int)(x+(w-d)/2+d*.38),(int)(y+h-d+d*.38),(int)(d*.24),(int)(d*.24));
+        double d = Math.min(w, h);
+        g.setColor(new Color(0x303238));
+        g.fillOval((int) (x + (w - d) / 2), (int) (y + h - d), (int) d, (int) d);
+        g.setColor(new Color(0x777B80));
+        g.fillOval((int) (x + (w - d) / 2 + d * .27), (int) (y + h - d + d * .27), (int) (d * .46), (int) (d * .46));
+        g.setColor(new Color(0x151719));
+        g.drawOval((int) (x + (w - d) / 2), (int) (y + h - d), (int) d, (int) d);
+        g.setColor(new Color(0xA0A4A8));
+        g.drawOval((int) (x + (w - d) / 2 + d * .38), (int) (y + h - d + d * .38), (int) (d * .24), (int) (d * .24));
     }
 
     void drawScrapPile(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x78563A));g.fillRoundRect((int)x,(int)(y+h*.5),(int)w,(int)(h*.5),7,7);
-        g.setColor(new Color(0xA5A9AA));g.fillRect((int)(x+w*.08),(int)(y+h*.32),(int)(w*.34),(int)(h*.24));
-        g.setColor(new Color(0x6F8790));g.fillRect((int)(x+w*.46),(int)(y+h*.18),(int)(w*.28),(int)(h*.32));
-        g.setColor(new Color(0xD18D48));g.fillOval((int)(x+w*.62),(int)(y+h*.04),(int)(w*.2),(int)(h*.25));
-        g.setColor(Color.DARK_GRAY);g.drawRect((int)(x+w*.08),(int)(y+h*.32),(int)(w*.34),(int)(h*.24));
+        g.setColor(new Color(0x78563A));
+        g.fillRoundRect((int) x, (int) (y + h * .5), (int) w, (int) (h * .5), 7, 7);
+        g.setColor(new Color(0xA5A9AA));
+        g.fillRect((int) (x + w * .08), (int) (y + h * .32), (int) (w * .34), (int) (h * .24));
+        g.setColor(new Color(0x6F8790));
+        g.fillRect((int) (x + w * .46), (int) (y + h * .18), (int) (w * .28), (int) (h * .32));
+        g.setColor(new Color(0xD18D48));
+        g.fillOval((int) (x + w * .62), (int) (y + h * .04), (int) (w * .2), (int) (h * .25));
+        g.setColor(Color.DARK_GRAY);
+        g.drawRect((int) (x + w * .08), (int) (y + h * .32), (int) (w * .34), (int) (h * .24));
     }
 
     void drawCrystal(Graphics2D g, double x, double y, double w, double h, Color c) {
-        Path2D p=new Path2D.Double();p.moveTo(x+w*.5,y);p.lineTo(x+w*.9,y+h*.27);p.lineTo(x+w*.76,y+h*.85);p.lineTo(x+w*.5,y+h);p.lineTo(x+w*.18,y+h*.79);p.lineTo(x+w*.08,y+h*.28);p.closePath();
-        g.setPaint(new GradientPaint((float)x,(float)y,Color.WHITE,(float)(x+w),(float)(y+h),c));g.fill(p);outline(g,p,c.darker());
-        g.setColor(new Color(255,255,255,150));g.drawLine((int)(x+w*.5),(int)y,(int)(x+w*.48),(int)(y+h*.82));
+        Path2D p = new Path2D.Double();
+        p.moveTo(x + w * .5, y);
+        p.lineTo(x + w * .9, y + h * .27);
+        p.lineTo(x + w * .76, y + h * .85);
+        p.lineTo(x + w * .5, y + h);
+        p.lineTo(x + w * .18, y + h * .79);
+        p.lineTo(x + w * .08, y + h * .28);
+        p.closePath();
+        g.setPaint(new GradientPaint((float) x, (float) y, Color.WHITE, (float) (x + w), (float) (y + h), c));
+        g.fill(p);
+        outline(g, p, c.darker());
+        g.setColor(new Color(255, 255, 255, 150));
+        g.drawLine((int) (x + w * .5), (int) y, (int) (x + w * .48), (int) (y + h * .82));
     }
 
     void drawRainbowCloud(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(255,255,255,225));g.fillOval((int)(x+w*.05),(int)(y+h*.34),(int)(w*.48),(int)(h*.56));g.fillOval((int)(x+w*.28),(int)(y+h*.1),(int)(w*.45),(int)(h*.8));g.fillOval((int)(x+w*.55),(int)(y+h*.3),(int)(w*.4),(int)(h*.6));
-        Color[] cs={Color.RED,new Color(255,165,0),Color.YELLOW,new Color(0,200,100),new Color(50,130,255),new Color(160,80,220)};
-        for(int i=0;i<cs.length;i++){g.setColor(cs[i]);g.fillOval((int)(x+w*(.13+i*.12)),(int)(y+h*.62),(int)(w*.13),(int)(h*.22));}
+        g.setColor(new Color(255, 255, 255, 225));
+        g.fillOval((int) (x + w * .05), (int) (y + h * .34), (int) (w * .48), (int) (h * .56));
+        g.fillOval((int) (x + w * .28), (int) (y + h * .1), (int) (w * .45), (int) (h * .8));
+        g.fillOval((int) (x + w * .55), (int) (y + h * .3), (int) (w * .4), (int) (h * .6));
+        Color[] cs = { Color.RED, new Color(255, 165, 0), Color.YELLOW, new Color(0, 200, 100), new Color(50, 130, 255),
+                new Color(160, 80, 220) };
+        for (int i = 0; i < cs.length; i++) {
+            g.setColor(cs[i]);
+            g.fillOval((int) (x + w * (.13 + i * .12)), (int) (y + h * .62), (int) (w * .13), (int) (h * .22));
+        }
     }
 
     void drawTombstone(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x777087));g.fillRoundRect((int)(x+w*.12),(int)(y+h*.15),(int)(w*.76),(int)(h*.85),12,12);
-        g.setColor(new Color(0xB9B1C9));g.drawRoundRect((int)(x+w*.12),(int)(y+h*.15),(int)(w*.76),(int)(h*.85),12,12);
-        g.setColor(new Color(0x33263C));g.setFont(new Font("Monospaced",Font.BOLD,Math.max(9,(int)(w*.28))));g.drawString("RIP",(int)(x+w*.28),(int)(y+h*.62));
+        g.setColor(new Color(0x777087));
+        g.fillRoundRect((int) (x + w * .12), (int) (y + h * .15), (int) (w * .76), (int) (h * .85), 12, 12);
+        g.setColor(new Color(0xB9B1C9));
+        g.drawRoundRect((int) (x + w * .12), (int) (y + h * .15), (int) (w * .76), (int) (h * .85), 12, 12);
+        g.setColor(new Color(0x33263C));
+        g.setFont(new Font("Monospaced", Font.BOLD, Math.max(9, (int) (w * .28))));
+        g.drawString("RIP", (int) (x + w * .28), (int) (y + h * .62));
     }
 
     void drawGhost(Graphics2D g, double x, double y, double w, double h) {
         g.setColor(new Color(0xDAD7FF));
-        g.fillOval((int)(x+w*.2),(int)(y+h*.04),(int)(w*.6),(int)(h*.56));
-        Path2D body=new Path2D.Double();body.moveTo(x+w*.2,y+h*.34);body.lineTo(x+w*.2,y+h*.82);body.lineTo(x+w*.34,y+h*.72);body.lineTo(x+w*.48,y+h*.84);body.lineTo(x+w*.64,y+h*.72);body.lineTo(x+w*.8,y+h*.82);body.lineTo(x+w*.8,y+h*.34);body.closePath();g.fill(body);
-        g.setColor(new Color(0x392344));g.fillOval((int)(x+w*.35),(int)(y+h*.25),5,7);g.fillOval((int)(x+w*.6),(int)(y+h*.25),5,7);
+        g.fillOval((int) (x + w * .2), (int) (y + h * .04), (int) (w * .6), (int) (h * .56));
+        Path2D body = new Path2D.Double();
+        body.moveTo(x + w * .2, y + h * .34);
+        body.lineTo(x + w * .2, y + h * .82);
+        body.lineTo(x + w * .34, y + h * .72);
+        body.lineTo(x + w * .48, y + h * .84);
+        body.lineTo(x + w * .64, y + h * .72);
+        body.lineTo(x + w * .8, y + h * .82);
+        body.lineTo(x + w * .8, y + h * .34);
+        body.closePath();
+        g.fill(body);
+        g.setColor(new Color(0x392344));
+        g.fillOval((int) (x + w * .35), (int) (y + h * .25), 5, 7);
+        g.fillOval((int) (x + w * .6), (int) (y + h * .25), 5, 7);
     }
 
     void drawCandyCane(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(Color.WHITE);g.setStroke(new BasicStroke(Math.max(5f,(float)(w*.2)),BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
-        Path2D p=new Path2D.Double();p.moveTo(x+w*.28,y+h);p.lineTo(x+w*.28,y+h*.25);p.curveTo(x+w*.28,y-h*.02,x+w*.82,y-h*.02,x+w*.78,y+h*.28);g.draw(p);
-        g.setColor(new Color(0xE34C5D));g.setStroke(new BasicStroke(Math.max(3f,(float)(w*.11)),BasicStroke.CAP_BUTT,BasicStroke.JOIN_ROUND));
-        for(int i=0;i<4;i++)g.drawLine((int)(x+w*.18),(int)(y+h*(.35+i*.14)),(int)(x+w*.39),(int)(y+h*(.26+i*.14)));
+        g.setColor(Color.WHITE);
+        g.setStroke(new BasicStroke(Math.max(5f, (float) (w * .2)), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        Path2D p = new Path2D.Double();
+        p.moveTo(x + w * .28, y + h);
+        p.lineTo(x + w * .28, y + h * .25);
+        p.curveTo(x + w * .28, y - h * .02, x + w * .82, y - h * .02, x + w * .78, y + h * .28);
+        g.draw(p);
+        g.setColor(new Color(0xE34C5D));
+        g.setStroke(new BasicStroke(Math.max(3f, (float) (w * .11)), BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+        for (int i = 0; i < 4; i++)
+            g.drawLine((int) (x + w * .18), (int) (y + h * (.35 + i * .14)), (int) (x + w * .39),
+                    (int) (y + h * (.26 + i * .14)));
         g.setStroke(new BasicStroke(1f));
     }
 
     void drawOrnament(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0xC9E8F7));g.fillOval((int)(x+w*.28),(int)(y+h*.17),(int)(w*.45),(int)(h*.75));
-        g.setColor(new Color(0xD94A55));g.fillRect((int)(x+w*.4),(int)(y+h*.03),(int)(w*.2),(int)(h*.2));
-        g.setColor(new Color(0xF7D76B));g.drawOval((int)(x+w*.37),(int)(y+h*.28),(int)(w*.27),(int)(h*.4));
+        g.setColor(new Color(0xC9E8F7));
+        g.fillOval((int) (x + w * .28), (int) (y + h * .17), (int) (w * .45), (int) (h * .75));
+        g.setColor(new Color(0xD94A55));
+        g.fillRect((int) (x + w * .4), (int) (y + h * .03), (int) (w * .2), (int) (h * .2));
+        g.setColor(new Color(0xF7D76B));
+        g.drawOval((int) (x + w * .37), (int) (y + h * .28), (int) (w * .27), (int) (h * .4));
     }
 
     void drawToxicBarrel(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x38613A));g.fillRoundRect((int)(x+w*.14),(int)(y+h*.12),(int)(w*.72),(int)(h*.88),7,7);
-        g.setColor(new Color(0x7FFF32));g.fillRect((int)(x+w*.16),(int)(y+h*.38),(int)(w*.68),(int)(h*.18));
-        g.setColor(new Color(0x1A2B1A));g.setStroke(new BasicStroke(2f));g.drawRoundRect((int)(x+w*.14),(int)(y+h*.12),(int)(w*.72),(int)(h*.88),7,7);
-        text(g,"TOX",x+w*.5,y+h*.69,Math.max(8,(int)(w*.17)),Color.WHITE);g.setStroke(new BasicStroke(1f));
+        g.setColor(new Color(0x38613A));
+        g.fillRoundRect((int) (x + w * .14), (int) (y + h * .12), (int) (w * .72), (int) (h * .88), 7, 7);
+        g.setColor(new Color(0x7FFF32));
+        g.fillRect((int) (x + w * .16), (int) (y + h * .38), (int) (w * .68), (int) (h * .18));
+        g.setColor(new Color(0x1A2B1A));
+        g.setStroke(new BasicStroke(2f));
+        g.drawRoundRect((int) (x + w * .14), (int) (y + h * .12), (int) (w * .72), (int) (h * .88), 7, 7);
+        text(g, "TOX", x + w * .5, y + h * .69, Math.max(8, (int) (w * .17)), Color.WHITE);
+        g.setStroke(new BasicStroke(1f));
     }
 
     void drawToxicDrone(Graphics2D g, double x, double y, double w, double h) {
-        drawCyberDrone(g,x,y,w,h,new Color(0x7FFF32));
+        drawCyberDrone(g, x, y, w, h, new Color(0x7FFF32));
         g.setColor(new Color(0x7FFF32));
-        g.fillOval((int)(x+w*.43),(int)(y+h*.15), (int)(w*.14),(int)(h*.7));
+        g.fillOval((int) (x + w * .43), (int) (y + h * .15), (int) (w * .14), (int) (h * .7));
     }
 
     void drawArenaBlock(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x8B6A3E));g.fillRect((int)(x+w*.08),(int)(y+h*.44),(int)(w*.84),(int)(h*.56));
-        g.setColor(new Color(0xE0C47A));g.fillRect((int)(x+w*.02),(int)(y+h*.32),(int)(w*.96),(int)(h*.18));
-        g.setColor(new Color(0x4B3626));g.drawRect((int)(x+w*.08),(int)(y+h*.44),(int)(w*.84),(int)(h*.56));
+        g.setColor(new Color(0x8B6A3E));
+        g.fillRect((int) (x + w * .08), (int) (y + h * .44), (int) (w * .84), (int) (h * .56));
+        g.setColor(new Color(0xE0C47A));
+        g.fillRect((int) (x + w * .02), (int) (y + h * .32), (int) (w * .96), (int) (h * .18));
+        g.setColor(new Color(0x4B3626));
+        g.drawRect((int) (x + w * .08), (int) (y + h * .44), (int) (w * .84), (int) (h * .56));
     }
 
     void drawArenaPillar(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x92744D));g.fillRect((int)(x+w*.18),(int)(y+h*.12),(int)(w*.64),(int)(h*.88));
-        g.setColor(new Color(0xD5B77A));g.fillRect((int)(x+w*.08),(int)(y+h*.08),(int)(w*.84),(int)(h*.15));
-        g.fillRect((int)(x+w*.08),(int)(y+h*.83),(int)(w*.84),(int)(h*.15));
-        g.setColor(new Color(0x60462C));g.drawRect((int)(x+w*.18),(int)(y+h*.12),(int)(w*.64),(int)(h*.88));
+        g.setColor(new Color(0x92744D));
+        g.fillRect((int) (x + w * .18), (int) (y + h * .12), (int) (w * .64), (int) (h * .88));
+        g.setColor(new Color(0xD5B77A));
+        g.fillRect((int) (x + w * .08), (int) (y + h * .08), (int) (w * .84), (int) (h * .15));
+        g.fillRect((int) (x + w * .08), (int) (y + h * .83), (int) (w * .84), (int) (h * .15));
+        g.setColor(new Color(0x60462C));
+        g.drawRect((int) (x + w * .18), (int) (y + h * .12), (int) (w * .64), (int) (h * .88));
     }
 
     void drawFallenLog(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x795033));g.fillRoundRect((int)x,(int)(y+h*.42),(int)w,(int)(h*.58),12,12);
-        g.setColor(new Color(0xB3834D));g.fillOval((int)(x+w*.72),(int)(y+h*.45),(int)(w*.26),(int)(h*.5));
-        g.setColor(new Color(0x47301E));g.drawOval((int)(x+w*.77),(int)(y+h*.51),(int)(w*.16),(int)(h*.34));
-        g.setColor(new Color(0x3E7D35));g.drawArc((int)(x+w*.12),(int)(y+h*.37),(int)(w*.22),(int)(h*.5),15,140);
+        g.setColor(new Color(0x795033));
+        g.fillRoundRect((int) x, (int) (y + h * .42), (int) w, (int) (h * .58), 12, 12);
+        g.setColor(new Color(0xB3834D));
+        g.fillOval((int) (x + w * .72), (int) (y + h * .45), (int) (w * .26), (int) (h * .5));
+        g.setColor(new Color(0x47301E));
+        g.drawOval((int) (x + w * .77), (int) (y + h * .51), (int) (w * .16), (int) (h * .34));
+        g.setColor(new Color(0x3E7D35));
+        g.drawArc((int) (x + w * .12), (int) (y + h * .37), (int) (w * .22), (int) (h * .5), 15, 140);
     }
 
     void drawLaserBarrier(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x133E53));g.fillRoundRect((int)x,(int)(y+h*.72),(int)w,(int)(h*.28),6,6);
-        g.setColor(new Color(0x00E5FF));g.setStroke(new BasicStroke(3f));
-        g.drawLine((int)(x+w*.1),(int)(y+h*.16),(int)(x+w*.9),(int)(y+h*.16));
-        g.drawLine((int)(x+w*.22),(int)(y+h*.3),(int)(x+w*.78),(int)(y+h*.3));
-        g.drawLine((int)(x+w*.1),(int)(y+h*.45),(int)(x+w*.9),(int)(y+h*.45));
+        g.setColor(new Color(0x133E53));
+        g.fillRoundRect((int) x, (int) (y + h * .72), (int) w, (int) (h * .28), 6, 6);
+        g.setColor(new Color(0x00E5FF));
+        g.setStroke(new BasicStroke(3f));
+        g.drawLine((int) (x + w * .1), (int) (y + h * .16), (int) (x + w * .9), (int) (y + h * .16));
+        g.drawLine((int) (x + w * .22), (int) (y + h * .3), (int) (x + w * .78), (int) (y + h * .3));
+        g.drawLine((int) (x + w * .1), (int) (y + h * .45), (int) (x + w * .9), (int) (y + h * .45));
         g.setStroke(new BasicStroke(1f));
     }
 
     void drawSwampStump(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x57452C));g.fillRoundRect((int)(x+w*.1),(int)(y+h*.3),(int)(w*.8),(int)(h*.7),7,7);
-        g.setColor(new Color(0x9C8D53));g.fillOval((int)(x+w*.12),(int)(y+h*.2),(int)(w*.76),(int)(h*.28));
-        g.setColor(new Color(0x4B3923));g.drawOval((int)(x+w*.28),(int)(y+h*.24),(int)(w*.43),(int)(h*.17));
-        g.setColor(new Color(0x6B8A42));g.fillOval((int)(x+w*.02),(int)(y+h*.58),(int)(w*.25),(int)(h*.23));
+        g.setColor(new Color(0x57452C));
+        g.fillRoundRect((int) (x + w * .1), (int) (y + h * .3), (int) (w * .8), (int) (h * .7), 7, 7);
+        g.setColor(new Color(0x9C8D53));
+        g.fillOval((int) (x + w * .12), (int) (y + h * .2), (int) (w * .76), (int) (h * .28));
+        g.setColor(new Color(0x4B3923));
+        g.drawOval((int) (x + w * .28), (int) (y + h * .24), (int) (w * .43), (int) (h * .17));
+        g.setColor(new Color(0x6B8A42));
+        g.fillOval((int) (x + w * .02), (int) (y + h * .58), (int) (w * .25), (int) (h * .23));
     }
 
     void drawSlime(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0x6BAA49));g.fillOval((int)(x+w*.08),(int)(y+h*.3),(int)(w*.84),(int)(h*.68));
-        g.setColor(new Color(0x9EE65D));g.fillOval((int)(x+w*.22),(int)(y+h*.2),(int)(w*.52),(int)(h*.42));
-        g.setColor(new Color(0x20331E));g.fillOval((int)(x+w*.3),(int)(y+h*.42),5,7);g.fillOval((int)(x+w*.61),(int)(y+h*.42),5,7);
-        g.setColor(new Color(0xD6F8A2));g.fillOval((int)(x+w*.27),(int)(y+h*.28),7,4);
+        g.setColor(new Color(0x6BAA49));
+        g.fillOval((int) (x + w * .08), (int) (y + h * .3), (int) (w * .84), (int) (h * .68));
+        g.setColor(new Color(0x9EE65D));
+        g.fillOval((int) (x + w * .22), (int) (y + h * .2), (int) (w * .52), (int) (h * .42));
+        g.setColor(new Color(0x20331E));
+        g.fillOval((int) (x + w * .3), (int) (y + h * .42), 5, 7);
+        g.fillOval((int) (x + w * .61), (int) (y + h * .42), 5, 7);
+        g.setColor(new Color(0xD6F8A2));
+        g.fillOval((int) (x + w * .27), (int) (y + h * .28), 7, 4);
     }
 
     void drawDragonfly(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(185,232,205,160));g.fillOval((int)(x+w*.10),(int)(y+h*.10),(int)(w*.34),(int)(h*.3));g.fillOval((int)(x+w*.55),(int)(y+h*.10),(int)(w*.34),(int)(h*.3));
-        g.setColor(new Color(0x357C63));g.fillRoundRect((int)(x+w*.4),(int)(y+h*.35),(int)(w*.48),(int)(h*.24),8,8);g.fillOval((int)(x+w*.3),(int)(y+h*.3),(int)(w*.23),(int)(h*.34));
-        g.setColor(new Color(0xD0E75B));g.fillOval((int)(x+w*.34),(int)(y+h*.37),4,4);
+        g.setColor(new Color(185, 232, 205, 160));
+        g.fillOval((int) (x + w * .10), (int) (y + h * .10), (int) (w * .34), (int) (h * .3));
+        g.fillOval((int) (x + w * .55), (int) (y + h * .10), (int) (w * .34), (int) (h * .3));
+        g.setColor(new Color(0x357C63));
+        g.fillRoundRect((int) (x + w * .4), (int) (y + h * .35), (int) (w * .48), (int) (h * .24), 8, 8);
+        g.fillOval((int) (x + w * .3), (int) (y + h * .3), (int) (w * .23), (int) (h * .34));
+        g.setColor(new Color(0xD0E75B));
+        g.fillOval((int) (x + w * .34), (int) (y + h * .37), 4, 4);
     }
 
     void drawTrafficCone(Graphics2D g, double x, double y, double w, double h) {
-        Polygon p=new Polygon(new int[]{(int)(x+w*.5),(int)(x+w*.9),(int)(x+w*.1)},new int[]{(int)y,(int)(y+h*.9),(int)(y+h*.9)},3);
-        g.setColor(new Color(0xF07824));g.fillPolygon(p);g.setColor(Color.WHITE);g.fillRect((int)(x+w*.23),(int)(y+h*.55),(int)(w*.54),(int)(h*.13));
-        g.setColor(new Color(0x373A40));g.fillRoundRect((int)(x+w*.04),(int)(y+h*.86),(int)(w*.92),(int)(h*.14),5,5);
+        Polygon p = new Polygon(new int[] { (int) (x + w * .5), (int) (x + w * .9), (int) (x + w * .1) },
+                new int[] { (int) y, (int) (y + h * .9), (int) (y + h * .9) }, 3);
+        g.setColor(new Color(0xF07824));
+        g.fillPolygon(p);
+        g.setColor(Color.WHITE);
+        g.fillRect((int) (x + w * .23), (int) (y + h * .55), (int) (w * .54), (int) (h * .13));
+        g.setColor(new Color(0x373A40));
+        g.fillRoundRect((int) (x + w * .04), (int) (y + h * .86), (int) (w * .92), (int) (h * .14), 5, 5);
     }
 
     void drawRoadBarrier(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0xF5F2EA));g.fillRoundRect((int)x,(int)(y+h*.28),(int)w,(int)(h*.65),5,5);
+        g.setColor(new Color(0xF5F2EA));
+        g.fillRoundRect((int) x, (int) (y + h * .28), (int) w, (int) (h * .65), 5, 5);
         g.setColor(new Color(0xEA4A38));
-        for(int i=-1;i<5;i++) { Polygon stripe=new Polygon(new int[]{(int)(x+i*w*.28),(int)(x+(i+.5)*w*.28),(int)(x+(i+.5)*w*.28),(int)(x+i*w*.28)},new int[]{(int)(y+h*.3),(int)(y+h*.3),(int)(y+h*.9),(int)(y+h*.9)},4);g.fillPolygon(stripe); }
-        g.setColor(new Color(0x42464D));g.fillRect((int)(x+w*.08),(int)(y+h*.88),(int)(w*.84),(int)(h*.12));
+        for (int i = -1; i < 5; i++) {
+            Polygon stripe = new Polygon(
+                    new int[] { (int) (x + i * w * .28), (int) (x + (i + .5) * w * .28), (int) (x + (i + .5) * w * .28),
+                            (int) (x + i * w * .28) },
+                    new int[] { (int) (y + h * .3), (int) (y + h * .3), (int) (y + h * .9), (int) (y + h * .9) }, 4);
+            g.fillPolygon(stripe);
+        }
+        g.setColor(new Color(0x42464D));
+        g.fillRect((int) (x + w * .08), (int) (y + h * .88), (int) (w * .84), (int) (h * .12));
     }
 
     void drawFlyingCar(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(0xE5E7EB));g.fillRoundRect((int)(x+w*.08),(int)(y+h*.34),(int)(w*.84),(int)(h*.48),11,11);
-        g.setColor(new Color(0x3BA5D9));g.fillRoundRect((int)(x+w*.28),(int)(y+h*.1),(int)(w*.43),(int)(h*.37),9,9);
-        g.setColor(new Color(0x202938));g.fillOval((int)(x+w*.16),(int)(y+h*.68),(int)(w*.2),(int)(h*.3));g.fillOval((int)(x+w*.65),(int)(y+h*.68),(int)(w*.2),(int)(h*.3));
-        g.setColor(new Color(0xFFDF5D));g.fillOval((int)(x+w*.78),(int)(y+h*.46),5,5);
+        g.setColor(new Color(0xE5E7EB));
+        g.fillRoundRect((int) (x + w * .08), (int) (y + h * .34), (int) (w * .84), (int) (h * .48), 11, 11);
+        g.setColor(new Color(0x3BA5D9));
+        g.fillRoundRect((int) (x + w * .28), (int) (y + h * .1), (int) (w * .43), (int) (h * .37), 9, 9);
+        g.setColor(new Color(0x202938));
+        g.fillOval((int) (x + w * .16), (int) (y + h * .68), (int) (w * .2), (int) (h * .3));
+        g.fillOval((int) (x + w * .65), (int) (y + h * .68), (int) (w * .2), (int) (h * .3));
+        g.setColor(new Color(0xFFDF5D));
+        g.fillOval((int) (x + w * .78), (int) (y + h * .46), 5, 5);
     }
 
     void drawFireOrb(Graphics2D g, double x, double y, double w, double h) {
-        g.setColor(new Color(255,62,12,65));g.fillOval((int)(x-5),(int)(y-5),(int)(w+10),(int)(h+10));
-        g.setPaint(new GradientPaint((float)x,(float)y,new Color(0xFFF17A),(float)(x+w),(float)(y+h),new Color(0xDF230D)));
-        g.fillOval((int)(x+w*.15),(int)(y+h*.02),(int)(w*.7),(int)(h*.9));
-        g.setColor(new Color(0xFFFAE0));g.fillOval((int)(x+w*.4),(int)(y+h*.3),(int)(w*.2),(int)(h*.35));
+        g.setColor(new Color(255, 62, 12, 65));
+        g.fillOval((int) (x - 5), (int) (y - 5), (int) (w + 10), (int) (h + 10));
+        g.setPaint(new GradientPaint((float) x, (float) y, new Color(0xFFF17A), (float) (x + w), (float) (y + h),
+                new Color(0xDF230D)));
+        g.fillOval((int) (x + w * .15), (int) (y + h * .02), (int) (w * .7), (int) (h * .9));
+        g.setColor(new Color(0xFFFAE0));
+        g.fillOval((int) (x + w * .4), (int) (y + h * .3), (int) (w * .2), (int) (h * .35));
     }
 
-    void drawBatPlaceholder(Graphics2D g, double x, double y, double w, double h) { drawBat(g,x,y,w,h); }
+    void drawBatPlaceholder(Graphics2D g, double x, double y, double w, double h) {
+        drawBat(g, x, y, w, h);
+    }
 
-    void drawFlowerPlaceholder(Graphics2D g, double x, double y, double w, double h) { drawThornBush(g,x,y,w,h); }
+    void drawFlowerPlaceholder(Graphics2D g, double x, double y, double w, double h) {
+        drawThornBush(g, x, y, w, h);
+    }
 
     void drawFlyingLeaves(Graphics2D g, double x, double y, double w, double h) {
-        drawLeafPile(g,x,y,w,h);
+        drawLeafPile(g, x, y, w, h);
     }
 
     Color rockColor() {
         switch (theme) {
-            case NEON:          return new Color(0x38BFCB);
-            case DESSERT:       return new Color(0xB87942);
-            case MOON:          return new Color(0x8A8CA8);
-            case RAGNAROK:      return new Color(0x7D6A5A);
-            case VOLCANO:       return new Color(0x65333A);
-            case ROOFTOPS:      return new Color(0x62667F);
-            case JUNKYARD:      return new Color(0x78563A);
-            case HAUNTED:       return new Color(0x4F3B63);
-            case NUCLEAR_PLANT: return new Color(0x28592B);
-            case ARENA:         return new Color(0x8C7443);
-            case JUNGLE:        return new Color(0x27592B);
-            case PROGNOSIN:     return new Color(0x0E5166);
-            case BOGLAND:       return new Color(0x3D4F38);
-            default:            return new Color(0x8C8C94);
+            case NEON:
+                return new Color(0x38BFCB);
+            case DESSERT:
+                return new Color(0xB87942);
+            case MOON:
+                return new Color(0x8A8CA8);
+            case RAGNAROK:
+                return new Color(0x7D6A5A);
+            case VOLCANO:
+                return new Color(0x65333A);
+            case ROOFTOPS:
+                return new Color(0x62667F);
+            case JUNKYARD:
+                return new Color(0x78563A);
+            case HAUNTED:
+                return new Color(0x4F3B63);
+            case NUCLEAR_PLANT:
+                return new Color(0x28592B);
+            case ARENA:
+                return new Color(0x8C7443);
+            case JUNGLE:
+                return new Color(0x27592B);
+            case PROGNOSIN:
+                return new Color(0x0E5166);
+            case BOGLAND:
+                return new Color(0x3D4F38);
+            default:
+                return new Color(0x8C8C94);
         }
     }
 
@@ -2198,7 +2788,8 @@ public class PixelPaws extends JPanel
         p.lineTo(x + w, y + h * 0.62);
         p.lineTo(x + w * 0.97, y + h);
         p.closePath();
-        g.setPaint(new GradientPaint((float) x, (float) y, base.brighter(), (float) (x + w), (float) (y + h), base.darker()));
+        g.setPaint(new GradientPaint((float) x, (float) y, base.brighter(), (float) (x + w), (float) (y + h),
+                base.darker()));
         g.fill(p);
 
         Path2D hi = new Path2D.Double();
@@ -2267,9 +2858,10 @@ public class PixelPaws extends JPanel
         }
     }
 
-    // ---- Paw characters: each index has its own palette and recognizable animal details.
+    // ---- Paw characters: each index has its own palette and recognizable animal
+    // details.
     void drawPlayer(Graphics2D g, double cx, double feetY, double s, int idx,
-                    boolean running, boolean duck, int fr) {
+            boolean running, boolean duck, int fr) {
         AffineTransform old = g.getTransform();
         Stroke oldStroke = g.getStroke();
         idx = Math.floorMod(idx, NAMES.length);
@@ -2282,58 +2874,155 @@ public class PixelPaws extends JPanel
 
         // Tails / ears / feathers vary by character.
         if (idx == 0) { // Sonic quills
-            int[] qx = {-17,-40,-35,-53,-24,-29,-8,-5}; int[] qy = {-48,-67,-48,-51,-32,-18,-25,-45};
-            g.setColor(body); g.fillPolygon(qx,qy,qx.length); g.setColor(outline); g.drawPolygon(qx,qy,qx.length);
+            int[] qx = { -17, -40, -35, -53, -24, -29, -8, -5 };
+            int[] qy = { -48, -67, -48, -51, -32, -18, -25, -45 };
+            g.setColor(body);
+            g.fillPolygon(qx, qy, qx.length);
+            g.setColor(outline);
+            g.drawPolygon(qx, qy, qx.length);
         } else if (idx == 1) { // Kurama's flowing fox tail
-            Path2D tail = new Path2D.Double(); tail.moveTo(-20,-31); tail.curveTo(-54,-31,-60,-62,-48,-78); tail.curveTo(-43,-57,-26,-57,-14,-47); tail.closePath();
-            g.setColor(body); g.fill(tail); g.setColor(outline); g.draw(tail);
-            g.setColor(new Color(0xFFE8CB)); g.fillOval(-48,-76,8,11); g.fillOval(-36,-62,8,10);
+            Path2D tail = new Path2D.Double();
+            tail.moveTo(-20, -31);
+            tail.curveTo(-54, -31, -60, -62, -48, -78);
+            tail.curveTo(-43, -57, -26, -57, -14, -47);
+            tail.closePath();
+            g.setColor(body);
+            g.fill(tail);
+            g.setColor(outline);
+            g.draw(tail);
+            g.setColor(new Color(0xFFE8CB));
+            g.fillOval(-48, -76, 8, 11);
+            g.fillOval(-36, -62, 8, 10);
         } else if (idx == 2 || idx == 7 || idx == 12 || idx == 18) { // canine / deer-like ears
-            int[] a={-20,-23,-10,-4}, b={-48,-79,-68,-50};
-            g.setColor(body); g.fillPolygon(a,b,4); g.setColor(outline); g.drawPolygon(a,b,4);
-            int[] c={1,5,12,16}, d={-51,-82,-68,-48}; g.setColor(body); g.fillPolygon(c,d,4); g.setColor(outline); g.drawPolygon(c,d,4);
+            int[] a = { -20, -23, -10, -4 }, b = { -48, -79, -68, -50 };
+            g.setColor(body);
+            g.fillPolygon(a, b, 4);
+            g.setColor(outline);
+            g.drawPolygon(a, b, 4);
+            int[] c = { 1, 5, 12, 16 }, d = { -51, -82, -68, -48 };
+            g.setColor(body);
+            g.fillPolygon(c, d, 4);
+            g.setColor(outline);
+            g.drawPolygon(c, d, 4);
         } else if (idx == 3) { // Cotton rabbit ears
-            g.setColor(body); g.fillRoundRect(-13,-91,12,38,8,8); g.fillRoundRect(2,-94,12,41,8,8);
-            g.setColor(new Color(0xEBA5B5)); g.fillRoundRect(-9,-86,4,27,4,4); g.fillRoundRect(6,-88,4,29,4,4);
+            g.setColor(body);
+            g.fillRoundRect(-13, -91, 12, 38, 8, 8);
+            g.fillRoundRect(2, -94, 12, 41, 8, 8);
+            g.setColor(new Color(0xEBA5B5));
+            g.fillRoundRect(-9, -86, 4, 27, 4, 4);
+            g.fillRoundRect(6, -88, 4, 29, 4, 4);
         } else if (idx == 4 || idx == 14) { // Raccoon / skunk striped tail
-            g.setColor(body); g.fillOval(-54,-42,36,18); g.setColor(new Color(0xD8D3C9)); g.fillOval(-49,-41,8,15); g.fillOval(-36,-40,7,13);
+            g.setColor(body);
+            g.fillOval(-54, -42, 36, 18);
+            g.setColor(new Color(0xD8D3C9));
+            g.fillOval(-49, -41, 8, 15);
+            g.fillOval(-36, -40, 7, 13);
         } else if (idx == 5) { // Bruno bear round ears
-            g.setColor(body); g.fillOval(-22,-67,17,17); g.fillOval(8,-67,17,17);
+            g.setColor(body);
+            g.fillOval(-22, -67, 17, 17);
+            g.fillOval(8, -67, 17, 17);
         } else if (idx == 6 || idx == 15) { // squirrel / mouse tail
-            g.setColor(body); g.fillOval(-49,-57,28,35); g.setColor(outline); g.drawOval(-49,-57,28,35);
+            g.setColor(body);
+            g.fillOval(-49, -57, 28, 35);
+            g.setColor(outline);
+            g.drawOval(-49, -57, 28, 35);
         } else if (idx == 9) { // Shiva snow leopard ears and spots
-            g.setColor(body); g.fillOval(-20,-67,15,15); g.fillOval(8,-67,15,15);
+            g.setColor(body);
+            g.fillOval(-20, -67, 15, 15);
+            g.fillOval(8, -67, 15, 15);
         } else if (idx == 10 || idx == 17) { // bird / owl feather tufts
-            int[] a={-17,-13,-7,-2}, b={-55,-76,-62,-53}; g.setColor(body); g.fillPolygon(a,b,4); g.setColor(outline); g.drawPolygon(a,b,4);
+            int[] a = { -17, -13, -7, -2 }, b = { -55, -76, -62, -53 };
+            g.setColor(body);
+            g.fillPolygon(a, b, 4);
+            g.setColor(outline);
+            g.drawPolygon(a, b, 4);
         } else if (idx == 13 || idx == 16) { // cat / lynx ears
-            int[] a={-19,-21,-7,-4}, b={-48,-76,-65,-49}; g.setColor(body); g.fillPolygon(a,b,4); g.setColor(outline); g.drawPolygon(a,b,4);
-            int[] c={4,10,17,17}, d={-49,-73,-62,-46}; g.setColor(body); g.fillPolygon(c,d,4); g.setColor(outline); g.drawPolygon(c,d,4);
+            int[] a = { -19, -21, -7, -4 }, b = { -48, -76, -65, -49 };
+            g.setColor(body);
+            g.fillPolygon(a, b, 4);
+            g.setColor(outline);
+            g.drawPolygon(a, b, 4);
+            int[] c = { 4, 10, 17, 17 }, d = { -49, -73, -62, -46 };
+            g.setColor(body);
+            g.fillPolygon(c, d, 4);
+            g.setColor(outline);
+            g.drawPolygon(c, d, 4);
         } else {
-            g.setColor(body); g.fillOval(-48,-43,26,13); g.setColor(outline); g.drawOval(-48,-43,26,13);
-            g.setColor(body); g.fillOval(-20,-66,14,14); g.fillOval(8,-66,14,14);
+            g.setColor(body);
+            g.fillOval(-48, -43, 26, 13);
+            g.setColor(outline);
+            g.drawOval(-48, -43, 26, 13);
+            g.setColor(body);
+            g.fillOval(-20, -66, 14, 14);
+            g.fillOval(8, -66, 14, 14);
         }
 
         // Legs and body
-        g.setColor(feet); g.fillRoundRect(-24,-10-liftL,22,11,6,6); g.fillRoundRect(7,-10-liftR,22,11,6,6);
-        g.setColor(outline); g.drawRoundRect(-24,-10-liftL,22,11,6,6); g.drawRoundRect(7,-10-liftR,22,11,6,6);
-        g.setColor(body); g.fillOval(-27,-62,55,49); g.setColor(outline); g.drawOval(-27,-62,55,49);
+        g.setColor(feet);
+        g.fillRoundRect(-24, -10 - liftL, 22, 11, 6, 6);
+        g.fillRoundRect(7, -10 - liftR, 22, 11, 6, 6);
+        g.setColor(outline);
+        g.drawRoundRect(-24, -10 - liftL, 22, 11, 6, 6);
+        g.drawRoundRect(7, -10 - liftR, 22, 11, 6, 6);
+        g.setColor(body);
+        g.fillOval(-27, -62, 55, 49);
+        g.setColor(outline);
+        g.drawOval(-27, -62, 55, 49);
 
         // Chest / muzzle and facial features
         Color muzzle = (idx == 3 || idx == 8) ? new Color(0xFFF9F1) : new Color(0xE9D0B4);
-        g.setColor(muzzle); g.fillOval(6,-42,25,17);
-        if (idx == 1 || idx == 5 || idx == 9) { g.setColor(new Color(0xFFF0D9)); g.fillOval(-9,-31,28,15); }
-        if (idx == 10 || idx == 17) { // simple beak for Helios and Atlas
-            g.setColor(new Color(0xE8B83F)); int[] bx={25,39,26}, by={-43,-38,-34}; g.fillPolygon(bx,by,3);
+        g.setColor(muzzle);
+        g.fillOval(6, -42, 25, 17);
+        if (idx == 1 || idx == 5 || idx == 9) {
+            g.setColor(new Color(0xFFF0D9));
+            g.fillOval(-9, -31, 28, 15);
         }
-        g.setColor(Color.WHITE); g.fillOval(8,-55,13,17);
-        g.setColor(new Color(0x26334A)); g.fillOval(15,-50,6,9); g.setColor(Color.WHITE); g.fillOval(17,-49,2,3);
-        g.setColor(outline); g.fillOval(29,-36,5,4);
-        if (idx == 0) { g.setColor(new Color(0xF7D6B5)); g.fillOval(2,-43,24,17); g.setColor(new Color(0xE83B32)); g.fillRoundRect(5,-7,23,7,5,5); }
-        if (idx == 2) { g.setColor(new Color(0x686E75)); g.fillOval(-23,-64,43,11); g.setColor(new Color(0xE6C75B)); g.fillOval(11,-49,4,4); }
-        if (idx == 3) { g.setColor(Color.WHITE); g.fillOval(-38,-34,18,18); g.setColor(outline); g.drawOval(-38,-34,18,18); g.setColor(new Color(0xE99AAF)); g.fillOval(29,-36,5,4); }
-        if (idx == 4 || idx == 14) { g.setColor(new Color(0x272727)); g.fillOval(5,-52,20,8); g.setColor(Color.WHITE); g.fillOval(12,-53,5,5); }
-        if (idx == 9) { g.setColor(new Color(0x74777B)); for(int i=0;i<5;i++) g.fillOval(-20+i*8,-56+(i%2)*7,4,4); }
-        g.setStroke(oldStroke); g.setTransform(old);
+        if (idx == 10 || idx == 17) { // simple beak for Helios and Atlas
+            g.setColor(new Color(0xE8B83F));
+            int[] bx = { 25, 39, 26 }, by = { -43, -38, -34 };
+            g.fillPolygon(bx, by, 3);
+        }
+        g.setColor(Color.WHITE);
+        g.fillOval(8, -55, 13, 17);
+        g.setColor(new Color(0x26334A));
+        g.fillOval(15, -50, 6, 9);
+        g.setColor(Color.WHITE);
+        g.fillOval(17, -49, 2, 3);
+        g.setColor(outline);
+        g.fillOval(29, -36, 5, 4);
+        if (idx == 0) {
+            g.setColor(new Color(0xF7D6B5));
+            g.fillOval(2, -43, 24, 17);
+            g.setColor(new Color(0xE83B32));
+            g.fillRoundRect(5, -7, 23, 7, 5, 5);
+        }
+        if (idx == 2) {
+            g.setColor(new Color(0x686E75));
+            g.fillOval(-23, -64, 43, 11);
+            g.setColor(new Color(0xE6C75B));
+            g.fillOval(11, -49, 4, 4);
+        }
+        if (idx == 3) {
+            g.setColor(Color.WHITE);
+            g.fillOval(-38, -34, 18, 18);
+            g.setColor(outline);
+            g.drawOval(-38, -34, 18, 18);
+            g.setColor(new Color(0xE99AAF));
+            g.fillOval(29, -36, 5, 4);
+        }
+        if (idx == 4 || idx == 14) {
+            g.setColor(new Color(0x272727));
+            g.fillOval(5, -52, 20, 8);
+            g.setColor(Color.WHITE);
+            g.fillOval(12, -53, 5, 5);
+        }
+        if (idx == 9) {
+            g.setColor(new Color(0x74777B));
+            for (int i = 0; i < 5; i++)
+                g.fillOval(-20 + i * 8, -56 + (i % 2) * 7, 4, 4);
+        }
+        g.setStroke(oldStroke);
+        g.setTransform(old);
     }
 
     // ---- UI helpers
@@ -2350,15 +3039,25 @@ public class PixelPaws extends JPanel
         boolean hover = r.contains(mouse);
         Color main, light, glow;
         if (style == GREEN) {
-            main = new Color(0x3DBE2A); light = new Color(0xA6F55A); glow = new Color(0x7CFF5A);
+            main = new Color(0x3DBE2A);
+            light = new Color(0xA6F55A);
+            glow = new Color(0x7CFF5A);
         } else if (style == RED) {
-            main = new Color(0xC40000); light = new Color(0xFF3030); glow = new Color(0xFF2A2A);
+            main = new Color(0xC40000);
+            light = new Color(0xFF3030);
+            glow = new Color(0xFF2A2A);
         } else if (style == YELLOW) {
-            main = new Color(0xE6B800); light = new Color(0xFFF176); glow = new Color(0xFFD740);
+            main = new Color(0xE6B800);
+            light = new Color(0xFFF176);
+            glow = new Color(0xFFD740);
         } else if (style == BLUE) {
-            main = new Color(0x1565C0); light = new Color(0x64B5F6); glow = new Color(0x42A5F5);
+            main = new Color(0x1565C0);
+            light = new Color(0x64B5F6);
+            glow = new Color(0x42A5F5);
         } else if (style == GRAY) {
-            main = new Color(0x616161); light = new Color(0xBDBDBD); glow = new Color(0x9E9E9E);
+            main = new Color(0x616161);
+            light = new Color(0xBDBDBD);
+            glow = new Color(0x9E9E9E);
         } else {
             main = new Color(255, 255, 255, hover ? 60 : 35);
             light = new Color(255, 255, 255, hover ? 90 : 60);
@@ -2379,21 +3078,35 @@ public class PixelPaws extends JPanel
         g.setColor(new Color(255, 255, 255, 170));
         g.drawRoundRect(r.x, r.y, r.width, r.height, arc, arc);
         g.setStroke(new BasicStroke(1f));
-        text(g, label, r.getCenterX(), r.getCenterY(), fontSize, Color.BLACK);
+        Color fontColor = Color.BLACK;
+
+        if (label.equals("PLAY AGAIN")) {
+            fontColor = Color.WHITE;
+        }
+
+        text(g, label, r.getCenterX(), r.getCenterY(), fontSize, fontColor);
+
     }
 
     // ------------------------------------------------------------ input
-    @Override public void keyPressed(KeyEvent e) {
+    @Override
+    public void keyPressed(KeyEvent e) {
         int k = e.getKeyCode();
         boolean jump = k == KeyEvent.VK_SPACE || k == KeyEvent.VK_UP || k == KeyEvent.VK_W;
         boolean down = k == KeyEvent.VK_DOWN || k == KeyEvent.VK_S;
         switch (state) {
             case MENU:
-                if (k == KeyEvent.VK_ENTER || jump) state = State.SELECT;
-                else if (k == KeyEvent.VK_S) state = State.SETTINGS;
-                else if (k == KeyEvent.VK_P) { trackerOffset = 0; state = State.TRACKER; }
-                else if (k == KeyEvent.VK_T) state = State.THEME;
-                else if (k == KeyEvent.VK_ESCAPE) System.exit(0);
+                if (k == KeyEvent.VK_ENTER || jump)
+                    state = State.SELECT;
+                else if (k == KeyEvent.VK_S)
+                    state = State.SETTINGS;
+                else if (k == KeyEvent.VK_P) {
+                    trackerOffset = 0;
+                    state = State.TRACKER;
+                } else if (k == KeyEvent.VK_T)
+                    state = State.THEME;
+                else if (k == KeyEvent.VK_ESCAPE)
+                    System.exit(0);
                 break;
             case SETTINGS:
                 settings.handleKey(k);
@@ -2402,54 +3115,97 @@ public class PixelPaws extends JPanel
                 tracker.handleKey(k);
                 break;
             case SELECT:
-                if (k == KeyEvent.VK_LEFT || k == KeyEvent.VK_A) selected = (selected + NAMES.length - 1) % NAMES.length;
-                else if (k == KeyEvent.VK_RIGHT || k == KeyEvent.VK_D) selected = (selected + 1) % NAMES.length;
-                else if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE) state = State.THEME;
-                else if (k == KeyEvent.VK_ESCAPE) state = State.MENU;
+                if (k == KeyEvent.VK_LEFT || k == KeyEvent.VK_A)
+                    selected = (selected + NAMES.length - 1) % NAMES.length;
+                else if (k == KeyEvent.VK_RIGHT || k == KeyEvent.VK_D)
+                    selected = (selected + 1) % NAMES.length;
+                else if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE)
+                    state = State.THEME;
+                else if (k == KeyEvent.VK_ESCAPE)
+                    state = State.MENU;
                 break;
             case THEME:
-                if (k == KeyEvent.VK_LEFT || k == KeyEvent.VK_A) themeChoice = (themeChoice + NUM_THEMES - 1) % NUM_THEMES;
-                else if (k == KeyEvent.VK_RIGHT || k == KeyEvent.VK_D) themeChoice = (themeChoice + 1) % NUM_THEMES;
-                else if (k == KeyEvent.VK_UP || k == KeyEvent.VK_W) themeChoice = (themeChoice + NUM_THEMES - 6) % NUM_THEMES;
-                else if (k == KeyEvent.VK_DOWN || k == KeyEvent.VK_S) themeChoice = (themeChoice + 6) % NUM_THEMES;
-                else if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE) startGame();
-                else if (k == KeyEvent.VK_ESCAPE) state = State.SELECT;
+                if (k == KeyEvent.VK_LEFT || k == KeyEvent.VK_A)
+                    themeChoice = (themeChoice + NUM_THEMES - 1) % NUM_THEMES;
+                else if (k == KeyEvent.VK_RIGHT || k == KeyEvent.VK_D)
+                    themeChoice = (themeChoice + 1) % NUM_THEMES;
+                else if (k == KeyEvent.VK_UP || k == KeyEvent.VK_W)
+                    themeChoice = (themeChoice + NUM_THEMES - 6) % NUM_THEMES;
+                else if (k == KeyEvent.VK_DOWN || k == KeyEvent.VK_S)
+                    themeChoice = (themeChoice + 6) % NUM_THEMES;
+                else if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE)
+                    startGame();
+                else if (k == KeyEvent.VK_ESCAPE)
+                    state = State.SELECT;
                 break;
             case PLAY:
-                if (themeMenu) { themeMenuKey(k); break; }
-                if (k == KeyEvent.VK_SPACE) { jumpQueued = true; holdSpace = true; }
-                if (k == KeyEvent.VK_UP || k == KeyEvent.VK_W) { upQueued = true; holdUp = true; }
-                if (down) { downHeld = true; dropQueued = true; }
-                if (k == KeyEvent.VK_P) paused = !paused;
-                if (k == KeyEvent.VK_T) openThemeMenu();
-                if (k == KeyEvent.VK_ESCAPE) { recordRun(); state = State.MENU; }
+                if (themeMenu) {
+                    themeMenuKey(k);
+                    break;
+                }
+                if (k == KeyEvent.VK_SPACE) {
+                    jumpQueued = true;
+                    holdSpace = true;
+                }
+                if (k == KeyEvent.VK_UP || k == KeyEvent.VK_W) {
+                    upQueued = true;
+                    holdUp = true;
+                }
+                if (down) {
+                    downHeld = true;
+                    dropQueued = true;
+                }
+                if (k == KeyEvent.VK_P)
+                    paused = !paused;
+                if (k == KeyEvent.VK_T)
+                    openThemeMenu();
+                if (k == KeyEvent.VK_ESCAPE) {
+                    recordRun();
+                    state = State.MENU;
+                }
                 break;
             case OVER:
-                if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE) startGame();
-                else if (k == KeyEvent.VK_ESCAPE) state = State.MENU;
+                if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE)
+                    startGame();
+                else if (k == KeyEvent.VK_ESCAPE)
+                    state = State.MENU;
                 break;
         }
     }
 
-    @Override public void keyReleased(KeyEvent e) {
+    @Override
+    public void keyReleased(KeyEvent e) {
         int k = e.getKeyCode();
-        if (k == KeyEvent.VK_DOWN || k == KeyEvent.VK_S) downHeld = false;
-        if (k == KeyEvent.VK_SPACE) holdSpace = false;
-        if (k == KeyEvent.VK_UP || k == KeyEvent.VK_W) holdUp = false;
+        if (k == KeyEvent.VK_DOWN || k == KeyEvent.VK_S)
+            downHeld = false;
+        if (k == KeyEvent.VK_SPACE)
+            holdSpace = false;
+        if (k == KeyEvent.VK_UP || k == KeyEvent.VK_W)
+            holdUp = false;
     }
 
-    @Override public void keyTyped(KeyEvent e) { }
+    @Override
+    public void keyTyped(KeyEvent e) {
+    }
 
-    @Override public void mousePressed(MouseEvent e) {
+    @Override
+    public void mousePressed(MouseEvent e) {
         Point p = e.getPoint();
-        if (state == State.SELECT) selectionDragStartX = e.getX();
+        if (state == State.SELECT)
+            selectionDragStartX = e.getX();
         switch (state) {
             case MENU:
-                if (menuStart.contains(p)) state = State.SELECT;
-                else if (menuStage.contains(p)) state = State.THEME;
-                else if (menuTracker.contains(p)) { trackerOffset = 0; state = State.TRACKER; }
-                else if (menuSettings.contains(p)) state = State.SETTINGS;
-                else if (menuExit.contains(p)) System.exit(0);
+                if (menuStart.contains(p))
+                    state = State.SELECT;
+                else if (menuStage.contains(p))
+                    state = State.THEME;
+                else if (menuTracker.contains(p)) {
+                    trackerOffset = 0;
+                    state = State.TRACKER;
+                } else if (menuSettings.contains(p))
+                    state = State.SETTINGS;
+                else if (menuExit.contains(p))
+                    System.exit(0);
                 break;
             case SETTINGS:
                 settings.handleClick(p);
@@ -2458,20 +3214,33 @@ public class PixelPaws extends JPanel
                 tracker.handleClick(p);
                 break;
             case SELECT:
-                if (selLeft.contains(p)) selected = (selected + NAMES.length - 1) % NAMES.length;
-                else if (selRight.contains(p)) selected = (selected + 1) % NAMES.length;
-                else if (selStart.contains(p)) state = State.THEME;
-                else if (selBack.contains(p)) state = State.MENU;
+                if (selLeft.contains(p))
+                    selected = (selected + NAMES.length - 1) % NAMES.length;
+                else if (selRight.contains(p))
+                    selected = (selected + 1) % NAMES.length;
+                else if (selStart.contains(p))
+                    state = State.THEME;
+                else if (selBack.contains(p))
+                    state = State.MENU;
                 break;
             case THEME:
-                for (int i = 0; i < NUM_THEMES; i++) if (stages.cardRect(i).contains(p)) themeChoice = i;
-                if (themeStart.contains(p)) startGame();
-                else if (themeBack.contains(p)) state = State.SELECT;
+                for (int i = 0; i < NUM_THEMES; i++)
+                    if (stages.cardRect(i).contains(p))
+                        themeChoice = i;
+                if (themeStart.contains(p))
+                    startGame();
+                else if (themeBack.contains(p))
+                    state = State.SELECT;
                 break;
             case PLAY:
                 if (themeMenu) {
-                    for (int i = 0; i < NUM_THEMES; i++) if (stages.cardRect(i).contains(p)) { applyTheme(i); return; }
-                    if (menuResume.contains(p)) closeThemeMenu();
+                    for (int i = 0; i < NUM_THEMES; i++)
+                        if (stages.cardRect(i).contains(p)) {
+                            applyTheme(i);
+                            return;
+                        }
+                    if (menuResume.contains(p))
+                        closeThemeMenu();
                 } else if (changeBtn.contains(p)) {
                     openThemeMenu();
                 } else {
@@ -2480,29 +3249,51 @@ public class PixelPaws extends JPanel
                 }
                 break;
             case OVER:
-                if (overAgain.contains(p)) startGame();
-                else if (overMenu.contains(p)) state = State.MENU;
+                if (overAgain.contains(p))
+                    startGame();
+                else if (overMenu.contains(p))
+                    state = State.MENU;
                 break;
         }
     }
 
-    @Override public void mouseReleased(MouseEvent e) {
+    @Override
+    public void mouseReleased(MouseEvent e) {
         holdMouse = false;
         if (state == State.SELECT && selectionDragStartX >= 0) {
             int delta = e.getX() - selectionDragStartX;
             if (Math.abs(delta) > 45) {
-                if (delta < 0) selected = (selected + 1) % NAMES.length;
-                else selected = (selected + NAMES.length - 1) % NAMES.length;
+                if (delta < 0)
+                    selected = (selected + 1) % NAMES.length;
+                else
+                    selected = (selected + NAMES.length - 1) % NAMES.length;
             }
             selectionDragStartX = -1;
         }
     }
-    @Override public void mouseMoved(MouseEvent e) { mouse = e.getPoint(); }
-    @Override public void mouseDragged(MouseEvent e) {
+
+    @Override
+    public void mouseMoved(MouseEvent e) {
         mouse = e.getPoint();
-        if (state == State.SETTINGS) settings.handleDrag(mouse);
     }
-    @Override public void mouseClicked(MouseEvent e) { }
-    @Override public void mouseEntered(MouseEvent e) { }
-    @Override public void mouseExited(MouseEvent e) { mouse = new Point(-1, -1); }
+
+    @Override
+    public void mouseDragged(MouseEvent e) {
+        mouse = e.getPoint();
+        if (state == State.SETTINGS)
+            settings.handleDrag(mouse);
+    }
+
+    @Override
+    public void mouseClicked(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseEntered(MouseEvent e) {
+    }
+
+    @Override
+    public void mouseExited(MouseEvent e) {
+        mouse = new Point(-1, -1);
+    }
 }
