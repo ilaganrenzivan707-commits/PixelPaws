@@ -348,8 +348,8 @@ public class PixelPaws extends JPanel
                 + new File(".").getAbsolutePath());
 
         File[] locations = {
-                new File("music/GameBackgroud.wav"),
-                new File("PawsBestVer/music/GameBackground.wav")
+                new File("music/GameBackgroudMsc.wav"),
+                new File("PawsBestVer/music/GameBackgroundMsc.wav")
         };
 
         File musicFile = null;
